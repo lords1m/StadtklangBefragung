@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Soundscape – Konfiguration und Auswertung</title>
+<style>
+/* Keine externen Schriften oder Skripte. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b0e1f);--ink:light-dark(#111216,#eef0f8);--mut:light-dark(#5b5f6b,#a7abba);--line:light-dark(#dfe1e8,#2a2f4a);--brand:light-dark(#1f3fd6,#8299ff);--on:light-dark(#fff,#0b0e1f);--soft:light-dark(#f1f3ff,#151a36);--acc:light-dark(#ea4a2a,#ff7a5c);--neu:light-dark(#9aa0ad,#6f7588)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.1;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.wrap{max-width:960px;margin:0 auto;padding:0 16px}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:9em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:8.5em;margin-inline-start:-9em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+#top{background:var(--brand);color:var(--on)}
+#top .wrap{padding-block:20px 16px;display:grid;gap:8px}
+#top h1{font-size:clamp(26px,6vw,38px);font-weight:800}
+#top p{margin:0;opacity:.9;font-size:15px}
+nav.jump{display:flex;gap:18px;flex-wrap:wrap;margin-top:4px}
+nav.jump a{color:inherit;font-weight:600;font-size:15px}
+</style>
+<header id="top"><div class="wrap">
+  <h1>Konfiguration und Auswertung</h1>
+  <p>Soundscape-Befragung · nur für die Studienleitung</p>
+  <nav class="jump"><a href="#konfig">Konfiguration</a><a href="#qr">QR-Codes</a><a href="#daten">Daten</a><a href="#stats">Auswertung</a></nav>
+</div></header>
+
+<style>
+main{padding:22px 0 60px}
+section{margin:0 0 36px}
+section>h2{font-size:24px;font-weight:800;margin-bottom:6px}
+h3{font-size:17px;margin:18px 0 8px}
+.lead{color:var(--mut);margin:0 0 16px;max-width:70ch}
+.btn{min-height:46px;padding:10px 16px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);font-weight:600}
+.btn.pri{background:var(--brand);border-color:var(--brand);color:var(--on)}
+.btn.sm{min-height:40px;padding:6px 12px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btns{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
+.stat{font-size:15px;color:var(--mut);margin:8px 0 0}
+.err{color:var(--acc);font-weight:600}
+label.f{display:grid;gap:4px;font-weight:600;font-size:15px}
+.f input,.f select,textarea{width:100%;min-height:46px;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);font-size:16px;font-weight:400}
+.f small{font-weight:400;color:var(--mut);font-size:13px}
+.chk{display:flex;gap:10px;align-items:flex-start;font-size:15px}
+.chk input{width:22px;height:22px;flex:none;margin:1px 0 0;accent-color:var(--brand)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px}
+pre{background:var(--soft);border-radius:12px;padding:14px;overflow-x:auto;font-size:13px;margin:12px 0 0;max-height:340px}
+.pts{display:grid;gap:8px}
+[hidden]{display:none!important}
+.pt{display:grid;grid-template-columns:minmax(0,7em) minmax(0,1fr) 44px;gap:8px;align-items:center}
+.pt .x{min-height:44px;padding:0;font-size:18px;line-height:1}
+.pt input{min-height:44px;padding:8px 10px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);font-size:16px}
+.pt .bad{border-color:var(--acc)}
+.box{border:1.5px solid var(--line);border-radius:16px;padding:16px}
+.banner{background:var(--acc);color:light-dark(#fff,#1a0b06);border-radius:12px;padding:10px 14px;margin:0 0 16px;font-weight:600}
+.link{background:none;border:0;color:inherit;text-decoration:underline;min-height:44px;padding:0 6px;font-weight:600}
+a{color:var(--brand)}
+</style>
+<main><div class="wrap">
+
+<section id="konfig"><h2>Konfiguration</h2>
+ <p class="lead">Die Befragung liest ihre Einstellungen aus der Datei <code>config.js</code> im Repository. Hier bearbeiten, dann die erzeugte Datei auf GitHub einfügen. Nach dem Speichern dauert es etwa eine bis zehn Minuten, bis die App die neue Fassung lädt.</p>
+ <p class="stat" id="cfgState">Lade aktuelle Konfiguration …</p>
+ <div class="grid2" style="margin-top:14px">
+  <label class="f">Name der Studie<input id="c_study" autocomplete="off"></label>
+  <label class="f">Verantwortlich / Kontakt<input id="c_contact" autocomplete="off"><small>Erscheint in der Einwilligung.</small></label>
+  <label class="f">Link zu den Datenschutzhinweisen<input id="c_privacyUrl" inputmode="url" placeholder="https://…" autocomplete="off"></label>
+  <label class="f">Erhebungsphase (Standard)<select id="c_phase"><option value="bestand">Bestandsaufnahme</option><option value="vorher">Vorher (vor Maßnahme)</option><option value="nachher">Nachher (nach Maßnahme)</option></select><small>Per QR-Link pro Aushang überschreibbar.</small></label>
+  <label class="f">Mindest-Hördauer (Sekunden)<input id="c_minListen" type="number" min="5" max="600" step="5" inputmode="numeric"><small>Teilnehmende können sie nicht ändern.</small></label>
+  <label class="f">Eindruck der Geräuschumgebung<select id="c_paqMode"><option value="slider">Vier Schieberegler (Gegensatzpaare)</option><option value="iso">Acht Einzelskalen nach DIN ISO/TS 12913-2</option></select></label>
+ </div>
+ <div class="grid2" style="margin-top:14px">
+  <label class="chk"><input type="checkbox" id="c_who5"><span>WHO-5-Wohlbefinden abfragen (letzte zwei Wochen)</span></label>
+  <label class="chk"><input type="checkbox" id="c_ssid"><span>SSID-Zusatzfragen (Lautstärke, Wiederbesuch)</span></label>
+ </div>
+ <h3>Messpunkte</h3>
+ <p class="stat" style="margin:-4px 0 10px">Kürzel nur aus Kleinbuchstaben, Ziffern und Bindestrich; es steht im QR-Link (<code>?ort=mp1</code>). Kürzel nach Beginn der Erhebung nicht mehr ändern.</p>
+ <div class="pts" id="pts"></div>
+ <div class="btns"><button class="btn sm" id="addPt">Messpunkt hinzufügen</button></div>
+ <h3>Datenbank (Supabase)</h3>
+ <div class="grid2">
+  <label class="f">Project URL<input id="c_supabaseUrl" inputmode="url" placeholder="https://xxxx.supabase.co" autocomplete="off"></label>
+  <label class="f">Publishable Key<input id="c_supabaseKey" placeholder="sb_publishable_…" autocomplete="off" spellcheck="false"><small>Darf öffentlich sein. Niemals den Secret Key eintragen.</small></label>
+ </div>
+ <p class="stat" id="cfgCheck"></p>
+ <h3>config.js</h3>
+ <pre id="cfgOut"></pre>
+ <div class="btns"><button class="btn pri" id="cfgCopy">Kopieren</button><button class="btn" id="cfgDl">Herunterladen</button><a class="btn" id="cfgGh" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center" hidden>config.js auf GitHub bearbeiten</a></div>
+ <p class="stat">Auf GitHub: Datei öffnen → Stift-Symbol → gesamten Inhalt ersetzen → „Commit changes“.</p>
+</section>
+
+<style>
+.qrs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:16px;margin-top:16px}
+.qr{border:1.5px solid var(--line);border-radius:16px;padding:14px;display:grid;gap:8px;justify-items:center;text-align:center}
+.qr .code{background:#fff;padding:8px;border-radius:8px;width:100%;max-width:200px}
+.qr .code svg{display:block;width:100%;height:auto}
+.qr b{font-size:18px}
+.qr code{font-size:13px;overflow-wrap:anywhere;color:var(--mut)}
+.qr .ask{display:none}
+@media print{
+ body *{visibility:hidden}
+ #qrs,#qrs *{visibility:visible}
+ #qrs{position:absolute;inset:0;display:block;margin:0}
+ .qr{break-after:page;border:0;min-height:95vh;align-content:center;gap:18px}
+ .qr .code{max-width:12cm;padding:0}
+ .qr b{font-size:28pt}
+ .qr .ask{display:block;font-size:20pt;font-weight:700}
+ .qr .btns{display:none}
+}
+</style>
+<section id="qr"><h2>Links und QR-Codes</h2>
+ <p class="lead">Für jeden Messpunkt einen Aushang. Der QR-Code öffnet die Befragung mit dem richtigen Ort und der gewählten Erhebungsphase. „Drucken“ erzeugt eine Seite pro Messpunkt.</p>
+ <div class="grid2">
+  <label class="f">Adresse der Befragung<input id="base" inputmode="url" autocomplete="off"></label>
+  <label class="f">Erhebungsphase im Link<select id="qphase"><option value="">wie in der Konfiguration</option><option value="bestand">Bestandsaufnahme</option><option value="vorher">Vorher (vor Maßnahme)</option><option value="nachher">Nachher (nach Maßnahme)</option></select></label>
+ </div>
+ <div class="btns"><button class="btn" id="print">Drucken</button></div>
+ <div class="qrs" id="qrs"></div>
+</section>
+
+<section id="daten"><h2>Daten laden</h2>
+ <p class="lead">Entweder direkt aus Supabase mit einem Admin-Konto oder aus einer exportierten Datei. Die Daten bleiben in diesem Browserfenster und werden beim Neuladen verworfen.</p>
+ <div class="grid2">
+  <div class="box"><h3 style="margin-top:0">Aus Supabase</h3>
+   <form id="login" class="grid2" style="grid-template-columns:1fr" autocomplete="on">
+    <label class="f">E-Mail<input id="lmail" type="email" autocomplete="username"></label>
+    <label class="f">Passwort<input id="lpass" type="password" autocomplete="current-password"></label>
+    <div class="btns" style="margin-top:0"><button class="btn pri" type="submit">Anmelden und laden</button></div>
+   </form>
+   <p class="stat" id="dbState">Admin-Konto in Supabase anlegen, siehe README.</p></div>
+  <div class="box"><h3 style="margin-top:0">Aus Datei</h3>
+   <p class="stat" style="margin:0 0 10px">CSV- oder JSON-Export aus Supabase oder die CSV dieser Seite.</p>
+   <input type="file" id="file" accept=".csv,.json,text/csv,application/json" aria-label="Datei mit Antworten wählen">
+   <div class="btns"><button class="btn" id="demo">Beispieldaten ansehen</button></div>
+   <p class="stat" id="loadState">Noch keine Daten geladen.</p></div>
+ </div>
+</section>
+
+<style>
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:12px;margin:0 0 20px}
+.kpis div{border-top:4px solid var(--brand);padding-top:6px}
+.kpis b{display:block;font-size:32px;font-weight:800;line-height:1.1}
+.kpis span{font-size:14px;color:var(--mut)}
+.duo{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:24px;align-items:start}
+#plot{width:100%;max-width:560px;display:block;margin:0 auto}
+.keys{display:flex;flex-wrap:wrap;gap:14px;font-size:14px;margin:8px 0 0;justify-content:center}
+.keys i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.bars{display:grid;gap:10px;margin:8px 0 18px}
+.bar{display:grid;grid-template-columns:7.5em minmax(0,1fr) 4em;gap:10px;align-items:center;font-size:15px}
+.bar .tr{position:relative;height:22px;background:var(--soft);border-radius:4px}
+.bar .tr::after{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:1.5px;background:var(--mut)}
+.bar .tr i{position:absolute;top:0;bottom:0;border-radius:4px}
+.bar em{font-style:normal;text-align:end;font-variant-numeric:tabular-nums}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{text-align:start;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:14px;color:var(--mut);font-weight:600}
+.quote{border-left:3px solid var(--brand);padding:4px 0 4px 12px;margin:0 0 10px}
+.quote small{display:block;color:var(--mut);font-size:13px}
+</style>
+<div id="stats"></div>
+
+</div></main>
+<div id="toast" hidden role="status" style="position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:15px;z-index:8;max-width:90vw"></div>
+
+<script src="qrcode.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const num=(x,d=2)=>x==null||isNaN(x)?'–':x.toFixed(d).replace('.',',').replace(/^-0(,0+)?$/,'0$1');
+const mean=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
+const today=()=>{const n=new Date();return`${n.getFullYear()}-${pad(n.getMonth()+1)}-${pad(n.getDate())}`};
+function toast(m){const t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,3200)}
+function download(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
+async function copy(text,msg){try{await navigator.clipboard.writeText(text);toast(msg)}catch(e){toast('Kopieren nicht möglich.')}}
+
+/* ================= Konfiguration ================= */
+const DEF={study:'Soundscape-Studie',contact:'Name, Institution, E-Mail-Adresse',privacyUrl:'',points:[{id:'mp1',name:'Messpunkt 1'},{id:'mp2',name:'Messpunkt 2'}],phase:'bestand',minListen:30,who5:true,ssid:true,paqMode:'slider',supabaseUrl:'',supabaseKey:'',table:'responses'};
+let cfg=JSON.parse(JSON.stringify(DEF));
+const F=['study','contact','privacyUrl','phase','minListen','paqMode','supabaseUrl','supabaseKey'],B=['who5','ssid'];
+function fillForm(){for(const k of F)$('c_'+k).value=cfg[k]??'';for(const k of B)$('c_'+k).checked=!!cfg[k];renderPts();update()}
+function renderPts(){$('pts').innerHTML=cfg.points.map((p,i)=>`<div class="pt"><input data-pi="${i}" data-pk="id" value="${esc(p.id)}" aria-label="Kürzel" autocomplete="off" spellcheck="false"><input data-pi="${i}" data-pk="name" value="${esc(p.name)}" aria-label="Name" autocomplete="off"><button class="btn x" data-del="${i}" aria-label="Messpunkt ${i+1} entfernen" title="Entfernen">✕</button></div>`).join('')}
+function readForm(){for(const k of F)cfg[k]=$('c_'+k).value.trim();cfg.minListen=Math.max(5,Math.min(600,parseInt(cfg.minListen,10)||30));for(const k of B)cfg[k]=$('c_'+k).checked}
+function problems(){const p=[],ids=new Set();cfg.points.forEach((x,i)=>{if(!/^[a-z0-9-]{1,30}$/.test(x.id))p.push(`Messpunkt ${i+1}: Kürzel nur a–z, 0–9 und Bindestrich.`);if(ids.has(x.id))p.push(`Kürzel „${x.id}“ ist doppelt.`);ids.add(x.id);if(!x.name)p.push(`Messpunkt ${i+1}: Name fehlt.`)});
+ if(!cfg.points.length)p.push('Mindestens ein Messpunkt wird gebraucht.');
+ if(cfg.privacyUrl&&!/^https:\/\//.test(cfg.privacyUrl))p.push('Datenschutz-Link muss mit https:// beginnen.');
+ if(cfg.supabaseUrl&&!/^https:\/\/[^/\s]+\/?$/.test(cfg.supabaseUrl))p.push('Project URL hat nicht die Form https://xxxx.supabase.co.');
+ if(/^sb_secret_/.test(cfg.supabaseKey)||(/^eyJ/.test(cfg.supabaseKey)&&/service_role/.test(atobSafe(cfg.supabaseKey.split('.')[1]))))p.push('Das ist ein geheimer Schlüssel. Bitte den Publishable Key verwenden.');
+ return p}
+function atobSafe(x){try{x=(x||'').replace(/-/g,'+').replace(/_/g,'/');return atob(x+'==='.slice((x.length+3)%4))}catch(e){return''}}
+function cfgText(){const o={...cfg,supabaseUrl:cfg.supabaseUrl.replace(/\/$/,'')};return'// Konfiguration der Soundscape-Befragung.\n// Am einfachsten mit admin.html bearbeiten und hier einfügen.\nwindow.SSQ_CONFIG = '+JSON.stringify(o,null,2)+';\n'}
+function update(){readForm();const p=problems();$('cfgCheck').innerHTML=p.length?p.map(x=>`<span class="err">${esc(x)}</span>`).join('<br>'):(cfg.supabaseUrl&&cfg.supabaseKey?'Konfiguration vollständig.':'Ohne Supabase-Angaben läuft die Befragung im Testmodus.');
+ $('cfgOut').textContent=cfgText();$('cfgCopy').disabled=$('cfgDl').disabled=p.length>0;renderQR()}
+async function loadCfg(){try{const r=await fetch('config.js',{cache:'no-store'});if(!r.ok)throw 0;const t=await r.text(),j=JSON.parse(t.slice(t.indexOf('{'),t.lastIndexOf('}')+1));cfg={...JSON.parse(JSON.stringify(DEF)),...j};cfg.points=Array.isArray(j.points)?j.points.map(p=>({id:String(p.id||''),name:String(p.name||'')})):DEF.points;$('cfgState').textContent='Aktuelle config.js geladen.'}
+ catch(e){$('cfgState').textContent='config.js konnte nicht geladen werden (z. B. lokal geöffnet). Es werden Standardwerte gezeigt.'}fillForm()}
+const gh=(()=>{const m=location.hostname.match(/^([^.]+)\.github\.io$/);if(!m)return null;const repo=location.pathname.split('/').filter(Boolean)[0];return repo?`https://github.com/${m[1]}/${repo}/edit/main/config.js`:null})();
+if(gh){$('cfgGh').href=gh;$('cfgGh').hidden=false}
+
+/* ================= QR-Codes ================= */
+const appUrl=()=>{try{return new URL('index.html',location.href).toString().replace(/index\.html$/,'')}catch(e){return''}};
+$('base').value=/^https:/.test(location.protocol)?appUrl():'';
+function qrSVG(text){if(typeof qrcode!=='function')return'';const q=qrcode(0,'M');q.addData(text);q.make();return q.createSvgTag({cellSize:4,margin:2,scalable:true})}
+let links=[];
+function renderQR(){const base=$('base').value.trim(),ph=$('qphase').value,box=$('qrs');
+ if(!/^https:\/\/\S+$/.test(base)){box.innerHTML='<p class="stat">Bitte die https-Adresse der Befragung eintragen.</p>';links=[];return}
+ links=cfg.points.filter(p=>/^[a-z0-9-]{1,30}$/.test(p.id)).map(p=>{const u=new URL(base);u.searchParams.set('ort',p.id);if(ph)u.searchParams.set('phase',ph);return{id:p.id,name:p.name||p.id,url:u.toString()}});
+ box.innerHTML=links.map((l,i)=>`<div class="qr"><p class="ask">Wie klingt dieser Ort? Machen Sie mit!</p><div class="code">${qrSVG(l.url)}</div><b></b><code></code><div class="btns" style="justify-content:center"><button class="btn sm" data-copy="${i}">Link kopieren</button><button class="btn sm" data-svg="${i}">QR als SVG</button></div></div>`).join('');
+ box.querySelectorAll('.qr').forEach((c,i)=>{c.querySelector('b').textContent=links[i].name;c.querySelector('code').textContent=links[i].url})}
+
+/* ================= Kennwerte ================= */
+const PAQ=[['pleasant','angenehm'],['chaotic','chaotisch'],['vibrant','lebendig'],['uneventful','ereignisarm'],['calm','ruhig'],['annoying','störend'],['eventful','ereignisreich'],['monotonous','eintönig']];
+const BP=['bp_eventful_uneventful','bp_pleasant_annoying','bp_vibrant_monotonous','bp_chaotic_calm'];
+const WHO=['who1','who2','who3','who4','who5'];
+const PH={bestand:'Bestandsaufnahme',vorher:'Vorher (vor Maßnahme)',nachher:'Nachher (nach Maßnahme)'};
+const W={mood:.35,day:.15,stress:.15,burden:.2,anticip:.15},CUT={good:60,bad:40};
+const COL={gut:'var(--brand)',neutral:'var(--neu)',schlecht:'var(--acc)'};
+const c45=Math.cos(Math.PI/4),norm=4+Math.sqrt(32);
+function iso(r){if(BP.every(k=>typeof r[k]==='number')){const[eu,pa,vm,cc]=BP.map(k=>4*r[k]);return{p:(pa-c45*cc+c45*vm)/norm,e:(eu+c45*cc+c45*vm)/norm}}
+ const v=PAQ.map(([k])=>r['paq_'+k]);if(v.some(x=>!(x>=1)))return null;const[pl,ch,vi,un,ca,an,ev,mo]=v;return{p:((pl-an)+c45*(ca-ch)+c45*(vi-mo))/norm,e:((ev-un)+c45*(ch-ca)+c45*(vi-mo))/norm}}
+function wb(r){const p=[],ok=x=>x!=null&&x>=0;if(ok(r.mood))p.push([(r.mood-1)/6,W.mood]);if(r.day>=1)p.push([(r.day-1)/4,W.day]);if(r.stress>=1)p.push([1-(r.stress-1)/4,W.stress]);if(ok(r.burden))p.push([1-r.burden/3,W.burden]);if(ok(r.anticip))p.push([r.anticip/3,W.anticip]);
+ const ws=p.reduce((a,[,w])=>a+w,0);return ws?Math.round(100*p.reduce((a,[v,w])=>a+v*w,0)/ws):null}
+function derive(r){const i=iso(r),w=wb(r),wv=WHO.map(k=>r[k]);r.iso_pleasant=i?+i.p.toFixed(4):null;r.iso_eventful=i?+i.e.toFixed(4):null;r.wb_index=w;r.wb_cat=w==null?'':w>=CUT.good?'gut':w<CUT.bad?'schlecht':'neutral';r.who5_pct=wv.every(x=>x!=null&&x>=0)?wv.reduce((a,b)=>a+b,0)*4:null;
+ r._pt=r.point_name||r.point||'–';r._ph=PH[r.phase]||r.phase||'';return r}
+
+/* ================= Daten laden ================= */
+let data=[],sample=false,filter='',pfilter='',token=null;
+function parseCSV(t){t=t.replace(/^\ufeff/,'');const nl=t.indexOf('\n'),first=nl>0?t.slice(0,nl):t,d=(first.match(/;/g)||[]).length>(first.match(/,/g)||[]).length?';':',';
+ const rows=[];let row=[],f='',q=false;for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}else if(c==='"')q=true;else if(c===d){row.push(f);f=''}else if(c==='\n'){row.push(f);rows.push(row);row=[];f=''}else if(c!=='\r')f+=c}
+ if(f!==''||row.length){row.push(f);rows.push(row)}return{rows:rows.filter(r=>r.some(x=>x!=='')),d}}
+function conv(v,d){if(v==null)return null;v=String(v).trim();if(v==='')return null;const n=d===';'?v.replace(',','.'):v;if(/^-?\d+(\.\d+)?$/.test(n))return+n;if(v==='true')return true;if(v==='false')return false;return v}
+function fromRow(o){let r={};if(o.data!=null){let x=o.data;if(typeof x==='string'){try{x=JSON.parse(x)}catch(e){x=null}}if(x&&typeof x==='object')r={...x}}
+ for(const k of['id','point','phase','status','created_at'])if(o[k]!=null&&r[k]==null)r[k]=o[k];if(o.data==null)Object.assign(r,o);return r}
+function setData(recs,label){recs=recs.filter(r=>r&&(r.id||r.paq_pleasant!=null||r.mood!=null));const m=new Map();recs.forEach((r,i)=>m.set(r.id||'row'+i,r));
+ data=[...m.values()].map(derive);sample=false;filter='';pfilter='';renderStats();toast(`${data.length} Antworten ${label}.`);$('stats').scrollIntoView({behavior:'smooth'})}
+function loadText(text,name){let recs;if(/^\s*[\[{]/.test(text)){let j=JSON.parse(text);if(!Array.isArray(j))j=j.rows||j.data||[j];recs=j.map(fromRow)}
+ else{const{rows,d}=parseCSV(text),h=rows[0].map(x=>x.trim());recs=rows.slice(1).map(r=>{const o={};h.forEach((k,i)=>{o[k]=k==='data'?r[i]:conv(r[i],d)});return fromRow(o)})}
+ setData(recs,`aus „${name}“ geladen`);$('loadState').textContent=`${data.length} Antworten aus „${name}“.`}
+async function readFile(f){if(!f)return;try{loadText(await f.text(),f.name)}catch(e){$('loadState').textContent='Die Datei konnte nicht gelesen werden.'}}
+$('file').addEventListener('change',e=>readFile(e.target.files[0]));
+
+/* Supabase: Anmeldung (Admin-Konto) und Abruf */
+const sbBase=()=>cfg.supabaseUrl.replace(/\/$/,'');
+const sbHead=extra=>Object.assign({apikey:cfg.supabaseKey},extra||{});
+$('login').addEventListener('submit',async e=>{e.preventDefault();const st=$('dbState');
+ if(!cfg.supabaseUrl||!cfg.supabaseKey){st.textContent='Zuerst Project URL und Publishable Key in der Konfiguration eintragen.';return}
+ st.textContent='Anmeldung …';
+ try{const r=await fetch(`${sbBase()}/auth/v1/token?grant_type=password`,{method:'POST',headers:sbHead({'Content-Type':'application/json'}),body:JSON.stringify({email:$('lmail').value.trim(),password:$('lpass').value})});
+  const j=await r.json().catch(()=>({}));if(!r.ok||!j.access_token)throw new Error(j.error_description||j.msg||'Anmeldung fehlgeschlagen');token=j.access_token;$('lpass').value='';
+  st.textContent='Angemeldet. Lade Antworten …';const all=[];
+  for(let off=0;;off+=1000){const q=await fetch(`${sbBase()}/rest/v1/${encodeURIComponent(cfg.table||'responses')}?select=id,created_at,point,phase,status,data&order=created_at.asc&limit=1000&offset=${off}`,{headers:sbHead({Authorization:'Bearer '+token})});
+   if(!q.ok)throw new Error('Abruf fehlgeschlagen (HTTP '+q.status+')');const rows=await q.json();all.push(...rows);if(rows.length<1000)break}
+  if(!all.length){st.textContent='Angemeldet, aber keine Antworten sichtbar. Ist die E-Mail in supabase.sql als Admin eingetragen?';return}
+  st.textContent=`${all.length} Antworten aus Supabase geladen (${new Date().toLocaleTimeString('de-DE')}).`;setData(all.map(fromRow),'aus Supabase geladen')}
+ catch(err){st.textContent=String(err.message||err)}});
+
+/* Beispieldaten */
+function sampleData(){let s=7;const rnd=()=>(s=(s*16807)%2147483647)/2147483647,pick=(a,b)=>Math.max(a,Math.min(b,Math.round(a+(b-a)*rnd()))),cl=v=>Math.max(-1,Math.min(1,+v.toFixed(2)));
+ const pts=['Platz','Park','Straße'],desc=['Busse und Stimmen, ab und zu Tauben','Vögel, Wind in den Bäumen, entfernt Verkehr','Baustelle, LKW, sehr hektisch','Brunnen plätschert, Kinder spielen'];
+ return Array.from({length:60},(_,i)=>{const pt=pts[i%3],mood=pick(1,7),phase=i<30?'vorher':'nachher',base=[...{'Platz':[.2,.4],'Park':[.6,-.4],'Straße':[-.5,.6]}[pt]],lift=(mood-4)*.12;if(i>=30&&pt==='Straße')base[0]+=.4;
+  const P=base[0]+lift,E=base[1],n=()=>(rnd()-.5)*.5;
+  return derive({id:'demo'+i,point_name:pt,phase,mood,day:pick(1,5),stress:pick(1,5),burden:pick(0,3),anticip:pick(0,3),listen_sec:pick(30,95),listen_desc:i%4===0?desc[(i/4|0)%4]:'',overall:Math.max(1,Math.min(5,Math.round(3+2*P+n()))),
+   bp_pleasant_annoying:cl(P+n()),bp_eventful_uneventful:cl(E+n()),bp_vibrant_monotonous:cl((P+E)/1.5+n()),bp_chaotic_calm:cl((E-P)/1.5+n())})})}
+
+/* ================= Auswertung ================= */
+function pearson(x,y){const n=x.length;if(n<3)return null;const mx=mean(x),my=mean(y);let a=0,b=0,c=0;for(let i=0;i<n;i++){a+=(x[i]-mx)*(y[i]-my);b+=(x[i]-mx)**2;c+=(y[i]-my)**2}return b&&c?a/Math.sqrt(b*c):null}
+function renderStats(){const el=$('stats');const all=sample?sampleData():data;
+ if(!all.length){el.innerHTML='<section><h2>Auswertung</h2><p class="lead">Noch keine Daten. Oben aus Supabase oder aus einer Datei laden, oder Beispieldaten ansehen.</p></section>';return}
+ const points=[...new Set(all.map(r=>r._pt))].sort(),phases=[...new Set(all.map(r=>r._ph).filter(Boolean))],rows=all.filter(r=>(!filter||r._pt===filter)&&(!pfilter||r._ph===pfilter)),valid=rows.filter(r=>r.iso_pleasant!=null);
+ const both=valid.filter(r=>r.wb_index!=null),rr=pearson(both.map(r=>r.wb_index),both.map(r=>r.iso_pleasant));
+ const groups=['gut','neutral','schlecht'].map(g=>{const s=valid.filter(r=>r.wb_cat===g);return{g,n:s.length,p:mean(s.map(r=>r.iso_pleasant)),e:mean(s.map(r=>r.iso_eventful))}});
+ const bar=(v,c)=>v==null?'<div class="tr"></div>':`<div class="tr"><i style="background:${c};${v>=0?`left:50%;width:${Math.min(50,v*50)}%`:`right:50%;width:${Math.min(50,-v*50)}%`}"></i></div>`;
+ const quotes=rows.filter(r=>r.listen_desc).slice(-6).reverse(),ls=mean(rows.filter(r=>r.listen_sec>0).map(r=>r.listen_sec));
+ el.innerHTML=`${sample?'<p class="banner">Beispieldaten – erfunden, nur zur Vorschau. <button class="link" id="demoOff">Ausblenden</button></p>':''}
+ <section><h2>Auswertung</h2><div class="grid2" style="margin-bottom:16px"><label class="f">Messpunkt<select id="flt"><option value="">Alle Messpunkte</option>${points.map(p=>`<option${p===filter?' selected':''}>${esc(p)}</option>`).join('')}</select></label>
+ ${phases.length>1?`<label class="f">Erhebungsphase<select id="pflt"><option value="">Alle Phasen</option>${phases.map(p=>`<option${p===pfilter?' selected':''}>${esc(p)}</option>`).join('')}</select></label>`:''}</div>
+ <div class="kpis"><div><b>${rows.length}</b><span>Antworten</span></div><div><b>${num(mean(rows.filter(r=>r.wb_index!=null).map(r=>r.wb_index)),0)}</b><span>Ø Befindlichkeitsindex (0–100)</span></div><div><b>${num(mean(valid.map(r=>r.iso_pleasant)))}</b><span>Ø ISOPleasant</span></div><div><b>${rr==null?'–':num(rr)}</b><span>Korrelation Befinden ↔ Pleasantness (r)</span></div><div><b>${ls==null?'–':num(ls,0)+' s'}</b><span>Ø Hördauer</span></div></div></section>
+ <section class="duo"><div><h2>Wahrnehmung nach Befinden</h2><p class="lead">Jeder Punkt ist eine Antwort, Ringe sind Gruppenmittel. Gut ab ${CUT.good}, schlecht unter ${CUT.bad} Indexpunkten.</p>
+ <svg id="plot" role="img" aria-label="Streudiagramm ISOPleasant gegen ISOEventful"></svg><div class="keys">${groups.map(g=>`<span><i style="background:${COL[g.g]}"></i>Befinden ${g.g} (${g.n})</span>`).join('')}</div></div>
+ <div><h2>Gruppenmittel</h2><h3>Ø ISOPleasant</h3><div class="bars">${groups.map(g=>`<div class="bar"><span>${g.g} (${g.n})</span>${bar(g.p,COL[g.g])}<em>${num(g.p)}</em></div>`).join('')}</div>
+ <h3 style="margin-top:0">Ø ISOEventful</h3><div class="bars">${groups.map(g=>`<div class="bar"><span>${g.g} (${g.n})</span>${bar(g.e,COL[g.g])}<em>${num(g.e)}</em></div>`).join('')}</div>
+ ${quotes.length?`<h3>Neueste Hörbeschreibungen</h3>${quotes.map(()=>`<p class="quote"></p>`).join('')}`:''}</div></section>
+ <section><h2>Je Messpunkt</h2><table class="stack"><thead><tr><th>Messpunkt</th><th>n</th><th>Ø Pleasant</th><th>Ø Eventful</th><th>Ø Pleasant bei gutem Befinden</th><th>Ø Pleasant bei schlechtem Befinden</th></tr></thead><tbody>
+ ${points.map(p=>{const s=all.filter(r=>r._pt===p&&r.iso_pleasant!=null&&(!pfilter||r._ph===pfilter)),g=c=>mean(s.filter(r=>r.wb_cat===c).map(r=>r.iso_pleasant));return`<tr><td>${esc(p)}</td><td>${s.length}</td><td>${num(mean(s.map(r=>r.iso_pleasant)))}</td><td>${num(mean(s.map(r=>r.iso_eventful)))}</td><td>${num(g('gut'))}</td><td>${num(g('schlecht'))}</td></tr>`}).join('')}</tbody></table></section>
+ ${prepost(all)}
+ <section><h2>Export</h2><p class="lead">Alle Antworten als flache Tabelle mit Rohwerten und berechneten Kennwerten, Semikolon-getrennt mit Dezimalkomma (öffnet direkt in Excel).</p>
+ <div class="btns"><button class="btn pri" id="csv">CSV herunterladen</button><button class="btn" id="copyCsv">CSV kopieren</button></div>
+ <p class="stat">Der Befindlichkeitsindex ist ein gewichtetes Mittel aus Stimmung (35 %), Tagesverlauf (15 %), Stress (15 %), Belastung (20 %) und Vorfreude (15 %). Er ist nicht validiert; für statistische Analysen die Einzel-Items verwenden.</p></section>`;
+ el.querySelectorAll('.quote').forEach((q,i)=>{const r=quotes[i];q.textContent=r.listen_desc;const sm=document.createElement('small');sm.textContent=`${r._pt}${r.listen_sec?' · '+r.listen_sec+' s gehört':''}${r.wb_cat?' · Befinden '+r.wb_cat:''}`;q.append(sm)});
+ const svg=$('plot');plot.args=[svg,valid,groups];(plot.ro??=new ResizeObserver(()=>plot(...plot.args))).disconnect();plot.ro.observe(svg);plot(svg,valid,groups)}
+
+function prepost(all){const V=PH.vorher,N=PH.nachher,ok=all.filter(r=>r.iso_pleasant!=null);if(!ok.some(r=>r._ph===V)||!ok.some(r=>r._ph===N))return'';
+ const pts=[...new Set(ok.map(r=>r._pt))].sort(),sg=x=>x==null?'–':(x>0?'+':'')+num(x),arrow=(a,b,d=2)=>`${num(a,d)} → ${num(b,d)}`;
+ return`<section><h2>Vorher / Nachher</h2><p class="lead">Wirkung einer Maßnahme je Messpunkt. Unterscheidet sich das Befinden der Befragten zwischen den Phasen deutlich, kann es den Unterschied mit erklären.</p><table class="stack"><thead><tr><th>Messpunkt</th><th>n vorher / nachher</th><th>Ø Pleasant</th><th>Δ Pleasant</th><th>Δ Eventful</th><th>Ø Befinden</th></tr></thead><tbody>
+ ${pts.map(p=>{const a=ok.filter(r=>r._pt===p&&r._ph===V),b=ok.filter(r=>r._pt===p&&r._ph===N);if(!a.length||!b.length)return'';const m=(s,k)=>mean(s.filter(r=>r[k]!=null).map(r=>r[k])),pa=m(a,'iso_pleasant'),pb=m(b,'iso_pleasant');
+  return`<tr><td>${esc(p)}</td><td>${a.length} / ${b.length}</td><td>${arrow(pa,pb)}</td><td>${sg(pb-pa)}</td><td>${sg(m(b,'iso_eventful')-m(a,'iso_eventful'))}</td><td>${arrow(m(a,'wb_index'),m(b,'wb_index'),0)}</td></tr>`}).join('')}</tbody></table></section>`}
+
+function plot(svg,valid,groups){if(!svg.isConnected)return;const w=svg.clientWidth||320,h=w,m=Math.max(44,w*.12),sz=w-2*m,X=v=>m+(v+1)/2*sz,Y=v=>m+(1-(v+1)/2)*sz,ink='var(--mut)';
+ svg.setAttribute('viewBox',`0 0 ${w} ${h}`);svg.style.height=h+'px';const fs=Math.max(12,Math.min(14,w/34));
+ const lab=(x,y,t,a='middle')=>`<text x="${x}" y="${y}" text-anchor="${a}" font-size="${fs}" fill="var(--ink)">${t}</text>`;
+ let s=`<rect x="${m}" y="${m}" width="${sz}" height="${sz}" fill="none" stroke="var(--line)"/><line x1="${X(0)}" y1="${m}" x2="${X(0)}" y2="${m+sz}" stroke="${ink}" stroke-dasharray="3 4"/><line x1="${m}" y1="${Y(0)}" x2="${m+sz}" y2="${Y(0)}" stroke="${ink}" stroke-dasharray="3 4"/>
+ <line x1="${m}" y1="${m}" x2="${m+sz}" y2="${m+sz}" stroke="var(--line)"/><line x1="${m}" y1="${m+sz}" x2="${m+sz}" y2="${m}" stroke="var(--line)"/>`;
+ s+=lab(X(0),m-12,'ereignisreich')+lab(X(0),m+sz+20,'ereignisarm')+lab(m+sz-6,Y(0)-8,'angenehm','end')+lab(m+6,Y(0)-8,'störend','start');
+ s+=lab(m+sz-4,m+16,'lebendig','end')+lab(m+4,m+16,'chaotisch','start')+lab(m+4,m+sz-8,'eintönig','start')+lab(m+sz-4,m+sz-8,'ruhig','end');
+ s+=valid.map(r=>`<circle cx="${X(r.iso_pleasant)}" cy="${Y(r.iso_eventful)}" r="5" fill="${COL[r.wb_cat]||'var(--neu)'}" fill-opacity=".7"/>`).join('');
+ s+=groups.filter(g=>g.n).map(g=>`<circle cx="${X(g.p)}" cy="${Y(g.e)}" r="11" fill="var(--bg)" fill-opacity=".6" stroke="${COL[g.g]}" stroke-width="4"/>`).join('');
+ svg.innerHTML=s}
+
+const COLS=['id','created_at','app','status','t_open','t_start','t_end','study','point','point_name','phase','prev','consent','mood','arousal','stress','fatigue','day','burden','burden_areas','anticip',...WHO,'who5_pct','purpose','resident','freq','here','listen_min','listen_sec','listen_start','listen_end','listen_skip','listen_desc','src_traffic','src_other','src_human','src_natural',...BP,...PAQ.map(p=>'paq_'+p[0]),'paq_mode','overall','approp','loud','revisit','age','gender','hearing','noisesens','comment','skipped','wb_index','wb_cat','iso_pleasant','iso_eventful'];
+function csv(){const all=sample?sampleData():data,cell=v=>{if(v==null)return'';if(Array.isArray(v))v=v.join(' | ');if(typeof v==='number')return String(v).replace('.',',');if(typeof v==='boolean')return v?'1':'0';const t=String(v);return/[";\n\r]/.test(t)?'"'+t.replace(/"/g,'""')+'"':t};
+ return'\ufeff'+COLS.join(';')+'\n'+all.map(r=>COLS.map(c=>cell(r[c])).join(';')).join('\n')}
+
+/* ================= Ereignisse ================= */
+document.addEventListener('input',e=>{const t=e.target;if(t.dataset.pi!=null){cfg.points[+t.dataset.pi][t.dataset.pk]=t.dataset.pk==='id'?t.value.trim().toLowerCase():t.value.trim();if(t.dataset.pk==='id')t.classList.toggle('bad',!/^[a-z0-9-]{1,30}$/.test(cfg.points[+t.dataset.pi].id));update()}
+ else if(t.id?.startsWith('c_')||t.id==='base')update()});
+document.addEventListener('change',e=>{const t=e.target;if(t.id?.startsWith('c_')||t.id==='qphase')update();else if(t.id==='flt'){filter=t.value;renderStats()}else if(t.id==='pflt'){pfilter=t.value;renderStats()}});
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.id==='addPt'){const n=cfg.points.length+1;cfg.points.push({id:'mp'+n,name:'Messpunkt '+n});renderPts();update()}
+ else if(b.dataset.del!=null){cfg.points.splice(+b.dataset.del,1);renderPts();update()}
+ else if(b.id==='cfgCopy')copy(cfgText(),'config.js kopiert.');
+ else if(b.id==='cfgDl')download('config.js',cfgText(),'text/javascript');
+ else if(b.id==='print'){if(!links.length){toast('Erst die Adresse der Befragung eintragen.');return}window.print()}
+ else if(b.dataset.copy!=null)copy(links[+b.dataset.copy].url,'Link kopiert.');
+ else if(b.dataset.svg!=null){const l=links[+b.dataset.svg];download(`qr-${l.id}.svg`,qrSVG(l.url),'image/svg+xml')}
+ else if(b.id==='demo'||b.id==='demoOff'){sample=b.id==='demo';filter='';pfilter='';renderStats();if(sample)$('stats').scrollIntoView({behavior:'smooth'})}
+ else if(b.id==='csv')download(`soundscape-antworten-${today()}.csv`,csv(),'text/csv;charset=utf-8');
+ else if(b.id==='copyCsv')copy(csv(),'CSV kopiert.')});
+renderStats();loadCfg();
+}
+</script>
+</body>
+</html>

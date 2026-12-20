@@ -2,74 +2,68 @@
 
 Eine Web-App, die Passant:innen an einem Messpunkt selbst auf dem eigenen Smartphone öffnen, zum Beispiel über einen QR-Code. Ablauf: Einwilligung → aktuelles Befinden → Aufenthalt → mindestens 30 Sekunden Hinhören mit freier Hörbeschreibung → Geräuschquellen, Eindruck der Geräuschumgebung und Gesamturteil (angelehnt an DIN ISO/TS 12913-2:2020-11, Verfahren A) → Angaben zur Person. Die Antworten gehen an eine eigene Supabase-Datenbank. Die Teilnehmenden können dort nur einfügen, nichts lesen.
 
+## Adressen
+
+| Seite | Adresse | Für wen |
+| --- | --- | --- |
+| Befragung | https://lords1m.github.io/StadtklangBefragung/ | Teilnehmende (per QR-Code) |
+| Konfiguration und Auswertung | https://lords1m.github.io/StadtklangBefragung/admin.html | Studienleitung |
+
+Die Admin-Seite ist zwar öffentlich erreichbar, enthält aber keine Daten. Antworten sieht man dort nur nach Anmeldung mit einem Admin-Konto oder durch Laden einer eigenen Exportdatei.
+
 ## Dateien
 
 | Datei | Zweck |
 | --- | --- |
-| `index.html` | Die komplette App. Keine externen Schriften, Skripte oder Tracker. |
-| `supabase.sql` | Legt die Tabelle `responses` an und erlaubt anonymen Besucher:innen nur das Einfügen. |
-| `README.md` | Diese Anleitung |
+| `index.html` | Die Befragung. Keine externen Schriften, Skripte oder Tracker. |
+| `config.js` | Einstellungen der Befragung (wird mit `admin.html` erzeugt) |
+| `admin.html` | Konfiguration, QR-Codes, Datenabruf und Auswertung |
+| `qrcode.js` | QR-Code-Erzeugung für `admin.html` (qrcode-generator 1.4.4, Kazuhiko Arase, MIT-Lizenz) |
+| `supabase.sql` | Tabelle `responses`, nur Einfügen für Anonyme, Lesen nur für eingetragene Admin-Konten |
 
-## 1. Datenbank einrichten (Supabase, ca. 10 Minuten)
+## 1. Datenbank einrichten (Supabase, ca. 15 Minuten)
 
 1. Auf supabase.com ein kostenloses Konto und ein neues Projekt anlegen. Als Region **Central EU (Frankfurt)** wählen.
-2. Im Projekt den **SQL Editor** öffnen, den Inhalt von `supabase.sql` einfügen und ausführen.
-3. In den Projekteinstellungen unter **API Keys** die **Project URL** und den **Publishable Key** (`sb_publishable_…`) kopieren. Ältere Projekte zeigen stattdessen den „anon“-Schlüssel; der funktioniert ebenfalls.
-   Den **Secret Key** bzw. `service_role` niemals in die App eintragen.
+2. **Authentication → Users → Add user**: E-Mail und Passwort für das Admin-Konto anlegen, „Auto Confirm User“ aktivieren.
+3. **Authentication → Sign In / Providers**: „Allow new users to sign up“ ausschalten.
+4. In `supabase.sql` ganz unten `admin@example.org` durch die Admin-E-Mail ersetzen (mehrere möglich: `('a@x.de','b@y.de')`).
+5. Im **SQL Editor** den Inhalt von `supabase.sql` einfügen und ausführen. Das Skript kann gefahrlos erneut ausgeführt werden.
+6. In den Projekteinstellungen unter **API Keys** die **Project URL** und den **Publishable Key** (`sb_publishable_…`) kopieren. Den **Secret Key** niemals verwenden.
 
 Hinweis: Kostenlose Supabase-Projekte werden bei längerer Inaktivität pausiert. Vor der Feldphase einmal prüfen, ob das Projekt aktiv ist.
 
-## 2. App konfigurieren
+## 2. Befragung konfigurieren
 
-In `index.html` steht ganz oben im Skript der Block `CONFIG`:
+1. `admin.html` öffnen und im Abschnitt **Konfiguration** alles ausfüllen: Studienname, Kontakt, Datenschutz-Link, Messpunkte, Erhebungsphase, Mindest-Hördauer, Fragebogen-Variante, Project URL und Publishable Key.
+2. Unten erscheint die fertige `config.js`. **Kopieren** und über **„config.js auf GitHub bearbeiten“** den gesamten Inhalt der Datei ersetzen, dann **Commit changes**.
+3. GitHub Pages veröffentlicht die Änderung nach etwa einer Minute. Handys, die die Seite schon offen hatten, laden die neue Fassung spätestens nach etwa zehn Minuten.
 
-```js
-study:'Soundscape-Studie',                  // Name der Studie
-contact:'Name, Institution, E-Mail-Adresse',// Verantwortliche Stelle
-privacyUrl:'https://…/datenschutz',         // Datenschutzhinweise
-points:[{id:'mp1',name:'Alexanderplatz'}, …],// Messpunkte
-phase:'bestand',                            // bestand | vorher | nachher
-minListen:30,                               // Mindest-Hördauer in Sekunden
-paqMode:'slider',                           // 'slider' oder 'iso' (siehe unten)
-supabaseUrl:'https://xxxx.supabase.co',
-supabaseKey:'sb_publishable_…',
-```
+Die Mindest-Hördauer legt nur die Studienleitung hier fest; Teilnehmende können sie nicht ändern. Solange Project URL oder Key fehlen, läuft die Befragung im **Testmodus** und überträgt nichts.
 
-Die Mindest-Hördauer gibt es nur hier im Code. Teilnehmende können sie nicht ändern.
+**Fragebogen-Variante für den Eindruck der Geräuschumgebung:**
 
-**Eindruck der Geräuschumgebung (`paqMode`):**
+- **Vier Schieberegler** (Standard): Gegensatzpaare ereignisreich–ereignisarm, angenehm–störend, lebendig–eintönig, chaotisch–ruhig. Gespeichert wird je Paar ein Wert von −1 bis +1, positiv in Richtung des erstgenannten Begriffs. ISOPleasant und ISOEventful werden mit derselben Projektion wie in ISO/TS 12913-3 berechnet. Das ist **keine wortgetreue Umsetzung von Verfahren A**, weil die Norm jedes der acht Attribute einzeln bewerten lässt. Vergleiche mit Studien nach Verfahren A sind deshalb nur eingeschränkt möglich.
+- **Acht Einzelskalen** im Wortlaut der DIN ISO/TS 12913-2:2020-11.
 
-- `'slider'` (Standard): vier Schieberegler mit Gegensatzpaaren (ereignisreich–ereignisarm, angenehm–störend, lebendig–eintönig, chaotisch–ruhig). Gespeichert wird je Paar ein Wert von −1 bis +1, positiv in Richtung des erstgenannten Begriffs. ISOPleasant und ISOEventful werden daraus mit derselben Projektion wie in ISO/TS 12913-3 berechnet. Das ist **keine wortgetreue Umsetzung von Verfahren A**: Die Norm lässt jedes der acht Attribute einzeln auf einer fünfstufigen Zustimmungsskala bewerten. Vergleiche mit Studien nach Verfahren A sind deshalb nur eingeschränkt möglich.
-- `'iso'`: die acht Einzelskalen im Wortlaut der DIN ISO/TS 12913-2:2020-11. Solange `supabaseUrl` leer ist, zeigt die App „Testmodus“ und behält die Antworten auf dem Gerät.
+## 3. Links und QR-Codes
 
-## 3. Veröffentlichen
-
-Die App ist eine einzelne statische Datei und muss über **HTTPS** erreichbar sein. Möglichkeiten:
-
-- **Netlify Drop**: Ordner per Drag-and-drop hochladen, fertig.
-- **GitHub Pages**: Repository mit `index.html` anlegen und Pages aktivieren.
-- **Codeberg Pages** (Server in Deutschland) oder ein eigener Webserver, wenn alles in der EU liegen soll.
-
-## 4. Links und QR-Codes je Messpunkt
-
-Jeder Messpunkt bekommt einen eigenen Link:
+`admin.html` erzeugt im Abschnitt **Links und QR-Codes** für jeden Messpunkt einen Link wie
 
 ```
-https://deine-domain/index.html?ort=mp1
-https://deine-domain/index.html?ort=mp1&phase=nachher
+https://lords1m.github.io/StadtklangBefragung/?ort=mp1&phase=nachher
 ```
 
-Mit `?ort=` überspringt die App die Frage nach dem Ort. Ohne Parameter fragt sie, wo die Person gerade ist. Mit `&phase=` lässt sich die Erhebungsphase pro Aushang festlegen. QR-Codes für alle Messpunkte erzeugt die Auswertungsseite auf claude.ai im Abschnitt „Links und QR-Codes“.
+samt QR-Code. Mit `?ort=` überspringt die Befragung die Frage nach dem Ort. Mit `&phase=` lässt sich die Erhebungsphase pro Aushang festlegen. **Drucken** erzeugt eine Seite pro Messpunkt als Aushang; einzelne Codes lassen sich als SVG speichern.
 
-## 5. Testen
+## 4. Testen
 
-1. Den Link eines Messpunkts auf dem Handy öffnen und einmal komplett ausfüllen.
-2. In Supabase unter **Table Editor → responses** prüfen, ob die Zeile angekommen ist.
-3. Testzeilen dort wieder löschen.
+1. Einen QR-Link auf dem Handy öffnen und einmal komplett ausfüllen.
+2. In `admin.html` unter **Daten laden** anmelden und prüfen, ob die Antwort erscheint.
+3. Testzeilen in Supabase unter **Table Editor → responses** wieder löschen.
 
-## 6. Auswerten
+## 5. Auswerten
 
-In Supabase **Table Editor → responses → Export → CSV** wählen. Die CSV-Datei auf der Auswertungsseite auf claude.ai laden. Die Datei wird nur im Browser verarbeitet und nicht hochgeladen. Die Sicht `responses_flat` zeigt im Dashboard die wichtigsten Kennwerte als eigene Spalten.
+In `admin.html` unter **Daten laden** mit dem Admin-Konto anmelden. Die Antworten werden direkt aus Supabase geladen und nur im Browserfenster gehalten; beim Neuladen sind sie weg. Alternativ einen CSV- oder JSON-Export aus Supabase laden. Die Auswertung zeigt das Soundscape-Kreismodell nach Befindlichkeit, Gruppenmittel, Hörbeschreibungen, Werte je Messpunkt und, sobald es Vorher- und Nachher-Daten gibt, den Vergleich. **CSV herunterladen** liefert eine flache Tabelle für Excel, R oder Python.
 
 ## Akustische Messung parallel zur Befragung
 
@@ -78,7 +72,7 @@ ISO/TS 12913-2 verlangt zu jeder Bewertung eine kalibrierte Messung, möglichst 
 ## Datenschutz (Hinweise, keine Rechtsberatung)
 
 - Angaben zum Befinden können Gesundheitsdaten nach Art. 9 DSGVO berühren. Die App holt deshalb eine ausdrückliche Einwilligung ein, inklusive Bestätigung „ab 18 Jahren“. Ergänzend nötig: verlinkte Datenschutzhinweise (`privacyUrl`), ein Eintrag im Verarbeitungsverzeichnis und gegebenenfalls die oder der Datenschutzbeauftragte.
-- Die App lädt nichts von Drittanbietern. Auf dem Gerät speichert sie nur den laufenden Entwurf und noch nicht übertragene Antworten.
+- Befragung und Admin-Seite laden nichts von Drittanbietern. Auf dem Gerät speichert sie nur den laufenden Entwurf und noch nicht übertragene Antworten.
 - Mit Supabase einen Auftragsverarbeitungsvertrag (DPA) abschließen. Hosting-Anbieter und Supabase protokollieren technisch bedingt IP-Adressen in ihren Server-Logs.
 
 ## Datenfelder (Auswahl)

@@ -118,14 +118,17 @@ a{color:var(--brand)}
 <nav id="bar"><div class="wrap"><button id="back">Zurück</button><button id="next">Weiter</button></div></nav>
 <div id="dlg" hidden role="dialog" aria-modal="true"><div><p id="dlgMsg"></p><div class="btns" id="dlgBtns"></div></div></div>
 <div id="toast" hidden role="status"></div>
+<script src="config.js"></script>
 <noscript><p class="wrap">Bitte aktivieren Sie JavaScript, um an der Befragung teilzunehmen.</p></noscript>
 
 <script>
 {
 /* ================================================================
-   KONFIGURATION – vor dem Einsatz anpassen (siehe README.md)
+   KONFIGURATION
+   Die Einstellungen stehen in config.js (am einfachsten mit admin.html
+   bearbeiten). Die Werte hier sind nur Standardwerte, falls config.js fehlt.
    ================================================================ */
-const CONFIG={
+const CONFIG=Object.assign({
   study:'Soundscape-Studie',                       // Name der Studie (erscheint auf der Startseite)
   contact:'Name, Institution, E-Mail-Adresse',     // Verantwortliche Stelle für die Einwilligung
   privacyUrl:'',                                   // Link zu den Datenschutzhinweisen (https://…)
@@ -141,7 +144,9 @@ const CONFIG={
   supabaseUrl:'',                                  // z. B. https://abcdefgh.supabase.co
   supabaseKey:'',                                  // Publishable Key aus Supabase (sb_publishable_…, darf öffentlich sein)
   table:'responses'
-};
+},window.SSQ_CONFIG||{});
+CONFIG.minListen=Math.max(5,Math.min(600,+CONFIG.minListen||30));
+CONFIG.points=Array.isArray(CONFIG.points)?CONFIG.points.filter(p=>p&&p.id):[];
 
 /* ================================================================
    Fragebogen

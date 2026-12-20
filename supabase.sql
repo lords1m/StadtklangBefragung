@@ -45,3 +45,18 @@ select
 from public.responses;
 
 revoke all on public.responses_flat from anon;
+
+-- =====================================================================
+-- Lesezugriff für das Admin-Tool (admin.html)
+-- 1. Supabase → Authentication → Users → „Add user“: E-Mail und Passwort
+--    anlegen, „Auto Confirm User“ aktivieren.
+-- 2. Supabase → Authentication → Sign In / Providers: „Allow new users to
+--    sign up“ ausschalten, damit sich niemand sonst registrieren kann.
+-- 3. Unten die E-Mail-Adresse(n) eintragen und dieses Skript erneut ausführen.
+-- =====================================================================
+drop policy if exists "admin_read" on public.responses;
+create policy "admin_read" on public.responses
+  for select to authenticated
+  using (lower(auth.jwt() ->> 'email') in ('admin@example.org'));
+
+grant select on public.responses to authenticated;
