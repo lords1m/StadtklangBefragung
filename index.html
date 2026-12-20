@@ -60,6 +60,20 @@ section{margin:0 0 24px}
 .mrow small{font-weight:400;color:var(--mut);font-size:14px}
 .seg{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:5px}
 .seg button{min-height:52px;padding:4px 2px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);font-size:13px;line-height:1.15;hyphens:auto}
+.srow{padding:14px 0 6px;border-bottom:1px dashed var(--line)}
+.sl{display:flex;justify-content:space-between;gap:12px;font-size:17px}
+.sl b:last-child{text-align:end}
+.srow.miss .sl,.srow.miss .st{color:var(--acc)}
+.rng{position:relative}
+.rng::before{content:"";position:absolute;left:50%;top:12px;bottom:12px;width:2px;margin-left:-1px;background:var(--mut);opacity:.5}
+.rng input{-webkit-appearance:none;appearance:none;display:block;width:100%;height:48px;margin:0;background:transparent;position:relative;touch-action:pan-y}
+.rng input::-webkit-slider-runnable-track{height:8px;border-radius:8px;background:var(--soft);border:1px solid var(--line)}
+.rng input::-moz-range-track{height:8px;border-radius:8px;background:var(--soft);border:1px solid var(--line)}
+.rng input::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;margin-top:-12px;border-radius:50%;background:var(--brand);border:3px solid var(--bg);box-shadow:0 0 0 1.5px var(--brand)}
+.rng input::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:var(--brand);border:3px solid var(--bg);box-shadow:0 0 0 1.5px var(--brand)}
+.unset .rng input::-webkit-slider-thumb{background:var(--bg);box-shadow:0 0 0 2px var(--mut)}
+.unset .rng input::-moz-range-thumb{background:var(--bg);box-shadow:0 0 0 2px var(--mut)}
+.st{font-size:13px;color:var(--mut);min-height:1.2em;text-align:center}
 .chk{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;margin:8px 0}
 .chk input{width:24px;height:24px;flex:none;margin:1px 0 0;accent-color:var(--brand)}
 label.f{display:grid;gap:6px;font-weight:600;font-size:15px}
@@ -123,6 +137,7 @@ const CONFIG={
   minListen:30,                                    // Mindest-Hördauer in Sekunden (fest, für Teilnehmende nicht änderbar)
   who5:true,                                       // WHO-5-Wohlbefinden (letzte zwei Wochen) abfragen
   ssid:true,                                       // SSID-Zusatzfragen (Lautstärke, Wiederbesuch)
+  paqMode:'slider',                                // 'slider' = vier Schieberegler mit Gegensatzpaaren; 'iso' = acht Einzelskalen nach DIN ISO/TS 12913-2, Verfahren A
   supabaseUrl:'',                                  // z. B. https://abcdefgh.supabase.co
   supabaseKey:'',                                  // Publishable Key aus Supabase (sb_publishable_…, darf öffentlich sein)
   table:'responses'
@@ -136,6 +151,8 @@ const CONFIG={
 const APP='ssq-web-1';
 const PHASES={bestand:'Bestandsaufnahme',vorher:'Vorher (vor Maßnahme)',nachher:'Nachher (nach Maßnahme)'};
 const PAQ=[['pleasant','angenehm'],['chaotic','chaotisch'],['vibrant','lebendig'],['uneventful','ereignisarm'],['calm','ruhig'],['annoying','störend'],['eventful','ereignisreich'],['monotonous','eintönig']];
+// Schieberegler-Variante: Gegensatzpaare der ISO-Achsen; gespeichert wird −1 … +1, positiv = erstgenannter Begriff
+const BP=[['bp_eventful_uneventful','ereignisreich','ereignisarm'],['bp_pleasant_annoying','angenehm','störend'],['bp_vibrant_monotonous','lebendig','eintönig'],['bp_chaotic_calm','chaotisch','ruhig']];
 const AGREE=[[5,'uneingeschränkt zu'],[4,'zu'],[3,'weder zu noch nicht zu'],[2,'nicht zu'],[1,'überhaupt nicht zu']];
 const SRC=[['src_traffic','Verkehrslärm','z. B. Autos, Busse, Züge, Flugzeuge'],['src_other','Sonstiger Lärm','z. B. Sirenen, Bauarbeiten, Industrie, Verladen von Gütern'],['src_human','Geräusche von Menschen','z. B. Konversation, Lachen, spielende Kinder, Schritte'],['src_natural','Naturgeräusche','z. B. singende Vögel, fließendes Wasser, Wind in der Vegetation']];
 const SRCS=[[1,'gar nicht'],[2,'ein wenig'],[3,'mäßig'],[4,'viel'],[5,'herrscht vollständig vor']];
@@ -173,7 +190,8 @@ const STEPS=[
   {id:'here',type:'col',text:'Wie lange sind Sie heute schon hier?',opts:[[1,'Weniger als 5 Minuten'],[2,'5 bis 15 Minuten'],[3,'15 bis 60 Minuten'],[4,'Länger als eine Stunde']]}]},
  {k:'listen',t:'Bitte hinhören'},
  {k:'src',t:'Geräuschquellen',qs:[{id:'src',type:'matrix',text:'In welchem Ausmaß hören Sie derzeit die folgenden vier Arten von Geräuschen?',cols:SRCS,rows:SRC,legend:'Bitte wählen Sie eine Antwortmöglichkeit je Geräuschart: gar nicht · ein wenig · mäßig · viel · herrscht vollständig vor'}]},
- {k:'paq',t:'Eindruck der Geräuschumgebung',qs:[{id:'paq',type:'matrix',text:'In welchem Maße sind Sie für jede der folgenden 8 Skalen damit einverstanden bzw. nicht damit einverstanden, dass die vorliegende Umgebungsgeräuschumgebung Folgendes ist:',cols:AGREE,rows:PAQ.map(([k,l])=>['paq_'+k,l]),pre:true,legend:'Bitte wählen Sie eine Antwortmöglichkeit je Skala: Stimme uneingeschränkt zu · Stimme zu · Stimme weder zu noch nicht zu · Stimme nicht zu · Stimme überhaupt nicht zu'}]},
+ {k:'paq',t:'Eindruck der Geräuschumgebung',when:()=>CONFIG.paqMode==='slider',qs:[{id:'bp',type:'sliders',text:'Wie empfinden Sie die Geräuschumgebung hier gerade?',rows:BP,legend:'Schieben Sie jeden Regler zu dem Begriff, der besser passt. Die Mitte bedeutet: weder noch.'}]},
+ {k:'paq',t:'Eindruck der Geräuschumgebung',when:()=>CONFIG.paqMode!=='slider',qs:[{id:'paq',type:'matrix',text:'In welchem Maße sind Sie für jede der folgenden 8 Skalen damit einverstanden bzw. nicht damit einverstanden, dass die vorliegende Umgebungsgeräuschumgebung Folgendes ist:',cols:AGREE,rows:PAQ.map(([k,l])=>['paq_'+k,l]),pre:true,legend:'Bitte wählen Sie eine Antwortmöglichkeit je Skala: Stimme uneingeschränkt zu · Stimme zu · Stimme weder zu noch nicht zu · Stimme nicht zu · Stimme überhaupt nicht zu'}]},
  {k:'overall',t:'Gesamturteil',qs:[
   {id:'overall',type:'col',text:'Wie würden Sie insgesamt die vorliegende Umgebungsgeräuschumgebung beschreiben?',opts:[[5,'Sehr gut'],[4,'Gut'],[3,'Weder gut noch schlecht'],[2,'Schlecht'],[1,'Sehr schlecht']]},
   {id:'approp',type:'col',text:'Inwieweit ist die vorliegende Umgebungsgeräuschumgebung dem gegenwärtigen Ort insgesamt angemessen?',opts:[[1,'Gar nicht'],[2,'Nur wenig'],[3,'Mäßig'],[4,'Sehr'],[5,'Völlig']]},
@@ -201,7 +219,8 @@ const pad=n=>String(n).padStart(2,'0');
 function isoLocal(d=new Date()){const o=-d.getTimezoneOffset(),s=o>=0?'+':'-',a=Math.abs(o);return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}${s}${pad(a/60|0)}:${pad(a%60)}`}
 const uid=()=>{try{return crypto.randomUUID()}catch(e){const h=[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,'0')).join('');return`${h.slice(0,8)}-${h.slice(8,12)}-4${h.slice(13,16)}-a${h.slice(17,20)}-${h.slice(20,32)}`}};
 const c45=Math.cos(Math.PI/4),norm=4+Math.sqrt(32);
-function iso(r){const v=PAQ.map(([k])=>r['paq_'+k]);if(v.some(x=>!(x>=1)))return null;const[pl,ch,vi,un,ca,an,ev,mo]=v;return{p:((pl-an)+c45*(ca-ch)+c45*(vi-mo))/norm,e:((ev-un)+c45*(ch-ca)+c45*(vi-mo))/norm}}
+function iso(r){if(BP.every(([k])=>typeof r[k]==='number')){const[eu,pa,vm,cc]=BP.map(([k])=>4*r[k]);return{p:(pa-c45*cc+c45*vm)/norm,e:(eu+c45*cc+c45*vm)/norm}}
+ const v=PAQ.map(([k])=>r['paq_'+k]);if(v.some(x=>!(x>=1)))return null;const[pl,ch,vi,un,ca,an,ev,mo]=v;return{p:((pl-an)+c45*(ca-ch)+c45*(vi-mo))/norm,e:((ev-un)+c45*(ch-ca)+c45*(vi-mo))/norm}}
 function wb(r){const p=[],ok=x=>x!=null&&x>=0;if(ok(r.mood))p.push([(r.mood-1)/6,W.mood]);if(r.day>=1)p.push([(r.day-1)/4,W.day]);if(r.stress>=1)p.push([1-(r.stress-1)/4,W.stress]);if(ok(r.burden))p.push([1-r.burden/3,W.burden]);if(ok(r.anticip))p.push([r.anticip/3,W.anticip]);
  const ws=p.reduce((a,[,w])=>a+w,0);return ws?Math.round(100*p.reduce((a,[v,w])=>a+v*w,0)/ws):null}
 function derive(r){const i=iso(r),w=wb(r),wv=WHO.map(([k])=>r[k]);r.iso_pleasant=i?+i.p.toFixed(4):null;r.iso_eventful=i?+i.e.toFixed(4):null;r.wb_index=w;r.wb_cat=w==null?'':w>=CUT.good?'gut':w<CUT.bad?'schlecht':'neutral';r.who5_pct=wv.every(x=>x!=null&&x>=0)?wv.reduce((a,b)=>a+b,0)*4:null;return r}
@@ -237,11 +256,12 @@ function qHTML(q){if(q.when&&!q.when(cur))return'';const v=cur[q.id];let h=`<div
  else if(q.type==='scale')h+=`<div class="scale" style="--n:${q.n}">${Array.from({length:q.n},(_,i)=>`<button data-q="${q.id}" data-v="${i+1}" aria-pressed="${pressed(v,i+1)}" aria-label="${i+1} von ${q.n}">${i+1}</button>`).join('')}</div><div class="ends"><span>${q.lo}</span><span>${q.hi}</span></div>`;
  else if(q.type==='multi'){const s=cur[q.id]||[];h+=`<div class="opts">${q.opts.map(l=>`<button class="opt" data-q="${q.id}" data-m="${esc(l)}" aria-pressed="${s.includes(l)}">${l}</button>`).join('')}</div>`}
  else if(q.type==='text')h+=q.short?`<label class="f"><input id="f_${q.id}" data-t="${q.id}" maxlength="200" value="${esc(v||'')}" autocomplete="off"></label>`:`<textarea id="f_${q.id}" data-t="${q.id}" maxlength="1000">${esc(v||'')}</textarea>`;
+ else if(q.type==='sliders')h+=`<p class="legend">${q.legend}</p>`+q.rows.map(([id,l,r])=>{const v=cur[id],set=typeof v==='number';return`<div class="srow${set?'':' unset'}" id="q_${id}"><div class="sl"><b>${l}</b><b>${r}</b></div><div class="rng"><input type="range" min="0" max="100" step="1" value="${set?Math.round(50-50*v):50}" data-s="${id}" aria-label="${l} bis ${r}"></div><div class="st">${set?'':'Bitte einstellen'}</div></div>`}).join('');
  else if(q.type==='matrix')h+=`<p class="legend">${q.legend}</p>`+q.rows.map(([id,l,ex])=>`<div class="mrow" id="q_${id}"><b>${q.pre?'– '+l:l}${ex?` <small>(${ex})</small>`:''}</b><div class="seg" style="--n:${q.cols.length}">${q.cols.map(([val,cl])=>`<button data-q="${id}" data-v="${val}" aria-pressed="${pressed(cur[id],val)}">${cl}</button>`).join('')}</div></div>`).join('');
  return h+'</div>'}
 
 function missing(st){const out=[];if(st.k==='consent'&&!cur.consent)out.push('consent');if(st.k==='listen'&&!cur.listen_end&&!cur.listen_skip)out.push('listen');
- for(const q of st.qs||[]){if(q.opt||(q.when&&!q.when(cur)))continue;if(q.type==='matrix'){for(const[id]of q.rows)if(cur[id]==null)out.push(id)}else if(cur[q.id]==null)out.push(q.id)}return out}
+ for(const q of st.qs||[]){if(q.opt||(q.when&&!q.when(cur)))continue;if(q.type==='matrix'||q.type==='sliders'){for(const[id]of q.rows)if(cur[id]==null)out.push(id)}else if(cur[q.id]==null)out.push(q.id)}return out}
 
 function renderHeader(){const ss=steps(),st=ss[step],pn=pointName();
  $('ttl').textContent=st.k==='consent'?CONFIG.study:st.t;
@@ -271,7 +291,7 @@ function renderStep(){const st=steps()[step];let h='';
   h=`<section><p class="lead big">Bitte nehmen Sie Kopfhörer ab und hören Sie mindestens ${fmtDur(min)} lang bewusst auf die Geräusche um Sie herum. Bleiben Sie dabei stehen. Wenn Sie möchten, beschreiben Sie nebenbei, was Sie hören. Tippen Sie auf „Fertig“, wenn Sie so weit sind.</p>
   <div class="listen"><button class="ring" id="ring" style="--p:${done||cur.listen_skip?1:0}"><span><span>${done?'✓':run?clock(elapsed()):'Start'}<small>${done?clock(cur.listen_sec||0)+' gehört':run?'läuft':'mind. '+fmtDur(min)}</small></span></span></button>
   ${done?'':`<div class="lrow"><button class="btn pri" id="lstop"${run?'':' hidden'} disabled>Fertig</button><button class="link" id="skip">Überspringen</button></div>`}</div>
-  <label class="f">Hörbeschreibung (freiwillig)<textarea id="f_listen_desc" data-t="listen_desc" maxlength="3000" placeholder="Was hören Sie? Was fällt Ihnen auf?">${esc(cur.listen_desc||'')}</textarea></label></section>`}
+  <label class="f">Hörbeschreibung (freiwillig)<textarea id="f_listen_desc" data-t="listen_desc" maxlength="3000" placeholder="Beschreiben Sie gern mit eigenen Worten Ihr Hörerlebnis und was es mit Ihnen macht. Je mehr Adjektive, desto besser!">${esc(cur.listen_desc||'')}</textarea></label></section>`}
  else if(st.k==='end'){
   h=`<section><div class="done">✓</div><p class="lead big">Vielen Dank für Ihre Teilnahme!</p><p class="stat" id="sendState" role="status"></p>
   <div class="btns"><button class="btn pri" id="resend" hidden>Erneut senden</button></div>
@@ -288,7 +308,7 @@ function tick(){clearInterval(timer);const min=lmin();
 function stopListen(){const x=elapsed(),min=lmin();if(x<min){toast(`Bitte noch ${Math.ceil(min-x)} Sekunden zuhören oder „Überspringen“ wählen.`);return false}
  clearInterval(timer);cur.listen_end=isoLocal();cur.listen_sec=Math.round(x);saveDraft();render();return true}
 
-function newSurvey(){cur={id:uid(),app:APP,study:CONFIG.study,t_open:isoLocal(),point:POINT?POINT.id:null,phase:PHASE,listen_min:CONFIG.minListen,opt_who5:CONFIG.who5,opt_ssid:CONFIG.ssid,prev:ls.get(K.count,0)|0};step=0;saveDraft()}
+function newSurvey(){cur={id:uid(),app:APP,study:CONFIG.study,t_open:isoLocal(),point:POINT?POINT.id:null,phase:PHASE,listen_min:CONFIG.minListen,opt_who5:CONFIG.who5,opt_ssid:CONFIG.ssid,paq_mode:CONFIG.paqMode,prev:ls.get(K.count,0)|0};step=0;saveDraft()}
 const saveDraft=()=>ls.set(K.draft,{cur,step});
 
 async function next(){const ss=steps(),st=ss[step];if(st.k==='listen'&&cur.listen_start&&!cur.listen_end&&!stopListen())return;const miss=missing(st);
@@ -316,7 +336,9 @@ app.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return
  else if(id==='skip'){cur.listen_skip=true;if(cur.listen_start&&!cur.listen_end){cur.listen_end=isoLocal();cur.listen_sec=Math.round(elapsed())}saveDraft();next()}
  else if(id==='resend')flush();
  else if(id==='restart'){ls.del(K.draft);newSurvey();render();scrollTo(0,0)}});
-app.addEventListener('input',e=>{const t=e.target;if(t.dataset.t){cur[t.dataset.t]=t.value;saveDraft()}});
+function setSlider(el){const id=el.dataset.s;cur[id]=+((50-(+el.value))/50).toFixed(2);const row=el.closest('.srow');if(row){row.classList.remove('unset','miss');row.querySelector('.st').textContent=''}saveDraft()}
+app.addEventListener('input',e=>{const t=e.target;if(t.dataset.s){setSlider(t);return}if(t.dataset.t){cur[t.dataset.t]=t.value;saveDraft()}});
+for(const ev of['change','pointerup','keyup'])app.addEventListener(ev,e=>{if(e.target.dataset?.s)setSlider(e.target)});
 app.addEventListener('change',e=>{const t=e.target;if(t.id==='consent'){cur.consent=t.checked;saveDraft();renderHeader()}});
 
 /* Start: unterbrochene Befragung fortsetzen (z. B. nach Neuladen), sonst neu beginnen */

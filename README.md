@@ -1,6 +1,6 @@
 # Soundscape-Befragung zum Selbstausfüllen
 
-Eine Web-App, die Passant:innen an einem Messpunkt selbst auf dem eigenen Smartphone öffnen, zum Beispiel über einen QR-Code. Ablauf: Einwilligung → aktuelles Befinden → Aufenthalt → mindestens 30 Sekunden Hinhören mit freier Hörbeschreibung → Fragebogen nach DIN ISO/TS 12913-2:2020-11, Verfahren A → Angaben zur Person. Die Antworten gehen an eine eigene Supabase-Datenbank. Die Teilnehmenden können dort nur einfügen, nichts lesen.
+Eine Web-App, die Passant:innen an einem Messpunkt selbst auf dem eigenen Smartphone öffnen, zum Beispiel über einen QR-Code. Ablauf: Einwilligung → aktuelles Befinden → Aufenthalt → mindestens 30 Sekunden Hinhören mit freier Hörbeschreibung → Geräuschquellen, Eindruck der Geräuschumgebung und Gesamturteil (angelehnt an DIN ISO/TS 12913-2:2020-11, Verfahren A) → Angaben zur Person. Die Antworten gehen an eine eigene Supabase-Datenbank. Die Teilnehmenden können dort nur einfügen, nichts lesen.
 
 ## Dateien
 
@@ -30,11 +30,17 @@ privacyUrl:'https://…/datenschutz',         // Datenschutzhinweise
 points:[{id:'mp1',name:'Alexanderplatz'}, …],// Messpunkte
 phase:'bestand',                            // bestand | vorher | nachher
 minListen:30,                               // Mindest-Hördauer in Sekunden
+paqMode:'slider',                           // 'slider' oder 'iso' (siehe unten)
 supabaseUrl:'https://xxxx.supabase.co',
 supabaseKey:'sb_publishable_…',
 ```
 
-Die Mindest-Hördauer gibt es nur hier im Code. Teilnehmende können sie nicht ändern. Solange `supabaseUrl` leer ist, zeigt die App „Testmodus“ und behält die Antworten auf dem Gerät.
+Die Mindest-Hördauer gibt es nur hier im Code. Teilnehmende können sie nicht ändern.
+
+**Eindruck der Geräuschumgebung (`paqMode`):**
+
+- `'slider'` (Standard): vier Schieberegler mit Gegensatzpaaren (ereignisreich–ereignisarm, angenehm–störend, lebendig–eintönig, chaotisch–ruhig). Gespeichert wird je Paar ein Wert von −1 bis +1, positiv in Richtung des erstgenannten Begriffs. ISOPleasant und ISOEventful werden daraus mit derselben Projektion wie in ISO/TS 12913-3 berechnet. Das ist **keine wortgetreue Umsetzung von Verfahren A**: Die Norm lässt jedes der acht Attribute einzeln auf einer fünfstufigen Zustimmungsskala bewerten. Vergleiche mit Studien nach Verfahren A sind deshalb nur eingeschränkt möglich.
+- `'iso'`: die acht Einzelskalen im Wortlaut der DIN ISO/TS 12913-2:2020-11. Solange `supabaseUrl` leer ist, zeigt die App „Testmodus“ und behält die Antworten auf dem Gerät.
 
 ## 3. Veröffentlichen
 
@@ -83,7 +89,10 @@ ISO/TS 12913-2 verlangt zu jeder Bewertung eine kalibrierte Messung, möglichst 
 | `mood`, `arousal`, `stress`, `fatigue`, `day`, `burden`, `burden_areas`, `anticip` | Befinden vor dem Fragebogen; `-1` = keine Angabe |
 | `who1` … `who5`, `who5_pct` | WHO-5 (0–5 je Item, Index 0–100) |
 | `listen_start`, `listen_end`, `listen_sec`, `listen_min`, `listen_desc`, `listen_skip` | Hinhören: Zeitstempel, Dauer, Mindestdauer, Hörbeschreibung |
-| `src_*`, `paq_*`, `overall`, `approp` | Verfahren A (1–5) |
+| `src_*`, `overall`, `approp` | Geräuschquellen, Gesamturteil, Angemessenheit (1–5) |
+| `bp_eventful_uneventful`, `bp_pleasant_annoying`, `bp_vibrant_monotonous`, `bp_chaotic_calm` | Schieberegler (−1 … +1, positiv = erstgenannter Begriff), nur bei `paqMode:'slider'` |
+| `paq_*` | Acht Einzelskalen (1–5), nur bei `paqMode:'iso'` |
+| `paq_mode` | Verwendete Variante |
 | `iso_pleasant`, `iso_eventful` | Projektion nach ISO/TS 12913-3 (−1 … +1) |
 | `wb_index`, `wb_cat` | Befindlichkeitsindex 0–100 (nicht validiert) und Einordnung gut, neutral oder schlecht |
 | `skipped` | Fragen, die bewusst übersprungen wurden |
