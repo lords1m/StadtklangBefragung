@@ -13,7 +13,5 @@ window.SSQ_CONFIG = {
   "who5": true,
   "ssid": true,
   "paqMode": "slider",
-  "supabaseUrl": "",
-  "supabaseKey": "",
-  "table": "responses"
+  "flowUrl": ""
 };

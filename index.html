@@ -141,9 +141,7 @@ const CONFIG=Object.assign({
   who5:true,                                       // WHO-5-Wohlbefinden (letzte zwei Wochen) abfragen
   ssid:true,                                       // SSID-Zusatzfragen (Lautstärke, Wiederbesuch)
   paqMode:'slider',                                // 'slider' = vier Schieberegler mit Gegensatzpaaren; 'iso' = acht Einzelskalen nach DIN ISO/TS 12913-2, Verfahren A
-  supabaseUrl:'',                                  // z. B. https://abcdefgh.supabase.co
-  supabaseKey:'',                                  // Publishable Key aus Supabase (sb_publishable_…, darf öffentlich sein)
-  table:'responses'
+  flowUrl:''                                       // HTTP-Adresse des Power-Automate-Flows (schreibt in die Excel-Datei)
 },window.SSQ_CONFIG||{});
 CONFIG.minListen=Math.max(5,Math.min(600,+CONFIG.minListen||30));
 CONFIG.points=Array.isArray(CONFIG.points)?CONFIG.points.filter(p=>p&&p.id):[];
@@ -170,7 +168,7 @@ const W={mood:.35,day:.15,stress:.15,burden:.2,anticip:.15},CUT={good:60,bad:40}
 const qs=new URLSearchParams(location.search);
 const POINT=CONFIG.points.find(p=>p.id.toLowerCase()===(qs.get('ort')||'').toLowerCase())||null;
 const PHASE=PHASES[(qs.get('phase')||'').toLowerCase()]?(qs.get('phase')||'').toLowerCase():CONFIG.phase;
-const LIVE=!!(CONFIG.supabaseUrl&&CONFIG.supabaseKey);
+const LIVE=/^https:\/\/\S+$/.test(CONFIG.flowUrl||'');
 
 const STEPS=[
  {k:'consent',t:'Willkommen'},
@@ -231,18 +229,18 @@ function wb(r){const p=[],ok=x=>x!=null&&x>=0;if(ok(r.mood))p.push([(r.mood-1)/6
 function derive(r){const i=iso(r),w=wb(r),wv=WHO.map(([k])=>r[k]);r.iso_pleasant=i?+i.p.toFixed(4):null;r.iso_eventful=i?+i.e.toFixed(4):null;r.wb_index=w;r.wb_cat=w==null?'':w>=CUT.good?'gut':w<CUT.bad?'schlecht':'neutral';r.who5_pct=wv.every(x=>x!=null&&x>=0)?wv.reduce((a,b)=>a+b,0)*4:null;return r}
 
 /* ================================================================
-   Übertragung (Supabase REST, nur Einfügen) mit Offline-Warteschlange
+   Übertragung an Power Automate (schreibt eine Zeile in die Excel-Tabelle)
+   mit Offline-Warteschlange. Gesendet wird als einfaches Formular (Feld
+   „payload“ mit dem JSON-Text), damit der Browser keine Vorabanfrage stellt.
    ================================================================ */
 let sendState='idle',flushing=false;
-async function send(r){const res=await fetch(`${CONFIG.supabaseUrl.replace(/\/$/,'')}/rest/v1/${CONFIG.table}`,{method:'POST',headers:Object.assign({'apikey':CONFIG.supabaseKey,'Content-Type':'application/json','Prefer':'return=minimal'},CONFIG.supabaseKey.startsWith('eyJ')?{'Authorization':'Bearer '+CONFIG.supabaseKey}:{}),
-  body:JSON.stringify({id:r.id,app:r.app,point:r.point||null,phase:r.phase||null,status:r.status,data:r})});
- if(!res.ok&&res.status!==409)throw new Error('HTTP '+res.status)}
+async function send(r){await fetch(CONFIG.flowUrl,{method:'POST',mode:'no-cors',keepalive:true,body:new URLSearchParams({payload:JSON.stringify(r)})})}
 async function flush(){if(flushing||!LIVE)return;flushing=true;sendState='sending';showSend();
  try{let q=ls.get(K.queue,[]);while(q.length){await send(q[0]);q=ls.get(K.queue,[]).slice(1);ls.set(K.queue,q)}sendState='sent'}catch(e){sendState='error'}finally{flushing=false;showSend()}}
 function submit(r){const q=ls.get(K.queue,[]).filter(x=>x.id!==r.id);q.push(r);ls.set(K.queue,q);ls.set(K.count,(ls.get(K.count,0)|0)+1);flush()}
 addEventListener('online',flush);
 function showSend(){const el=$('sendState');if(!el)return;const n=ls.get(K.queue,[]).length;
- el.textContent=!LIVE?'Testmodus: Die Übertragung ist noch nicht eingerichtet. Die Antworten bleiben auf diesem Gerät.':sendState==='sending'?'Ihre Antworten werden übertragen …':n===0?'Ihre Antworten wurden übertragen.':'Die Übertragung hat nicht geklappt. Bitte prüfen Sie Ihre Internetverbindung und versuchen Sie es erneut.';
+ el.textContent=!LIVE?'Testmodus: Die Übertragung ist noch nicht eingerichtet. Die Antworten bleiben auf diesem Gerät.':sendState==='sending'?'Ihre Antworten werden übertragen …':n===0?'Ihre Antworten wurden gesendet.':'Die Übertragung hat nicht geklappt. Bitte prüfen Sie Ihre Internetverbindung und versuchen Sie es erneut.';
  const b=$('resend');if(b)b.hidden=!LIVE||n===0||sendState==='sending'}
 
 /* ================================================================

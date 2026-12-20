@@ -88,11 +88,9 @@ a{color:var(--brand)}
  <p class="stat" style="margin:-4px 0 10px">Kürzel nur aus Kleinbuchstaben, Ziffern und Bindestrich; es steht im QR-Link (<code>?ort=mp1</code>). Kürzel nach Beginn der Erhebung nicht mehr ändern.</p>
  <div class="pts" id="pts"></div>
  <div class="btns"><button class="btn sm" id="addPt">Messpunkt hinzufügen</button></div>
- <h3>Datenbank (Supabase)</h3>
- <div class="grid2">
-  <label class="f">Project URL<input id="c_supabaseUrl" inputmode="url" placeholder="https://xxxx.supabase.co" autocomplete="off"></label>
-  <label class="f">Publishable Key<input id="c_supabaseKey" placeholder="sb_publishable_…" autocomplete="off" spellcheck="false"><small>Darf öffentlich sein. Niemals den Secret Key eintragen.</small></label>
- </div>
+ <h3>Speicherung (Power Automate → Excel)</h3>
+ <label class="f">HTTP-Adresse des Flows<input id="c_flowUrl" inputmode="url" placeholder="https://…" autocomplete="off" spellcheck="false"><small>Im Flow beim Auslöser „Wenn eine HTTP-Anforderung empfangen wird“ nach dem Speichern kopieren. Wer die Adresse kennt, kann Zeilen anlegen, aber nichts lesen.</small></label>
+ <div class="btns"><button class="btn sm" id="testSend">Testeintrag senden</button><span class="stat" id="testState" style="margin:0"></span></div>
  <p class="stat" id="cfgCheck"></p>
  <h3>config.js</h3>
  <pre id="cfgOut"></pre>
@@ -130,21 +128,10 @@ a{color:var(--brand)}
 </section>
 
 <section id="daten"><h2>Daten laden</h2>
- <p class="lead">Entweder direkt aus Supabase mit einem Admin-Konto oder aus einer exportierten Datei. Die Daten bleiben in diesem Browserfenster und werden beim Neuladen verworfen.</p>
- <div class="grid2">
-  <div class="box"><h3 style="margin-top:0">Aus Supabase</h3>
-   <form id="login" class="grid2" style="grid-template-columns:1fr" autocomplete="on">
-    <label class="f">E-Mail<input id="lmail" type="email" autocomplete="username"></label>
-    <label class="f">Passwort<input id="lpass" type="password" autocomplete="current-password"></label>
-    <div class="btns" style="margin-top:0"><button class="btn pri" type="submit">Anmelden und laden</button></div>
-   </form>
-   <p class="stat" id="dbState">Admin-Konto in Supabase anlegen, siehe README.</p></div>
-  <div class="box"><h3 style="margin-top:0">Aus Datei</h3>
-   <p class="stat" style="margin:0 0 10px">CSV- oder JSON-Export aus Supabase oder die CSV dieser Seite.</p>
-   <input type="file" id="file" accept=".csv,.json,text/csv,application/json" aria-label="Datei mit Antworten wählen">
-   <div class="btns"><button class="btn" id="demo">Beispieldaten ansehen</button></div>
-   <p class="stat" id="loadState">Noch keine Daten geladen.</p></div>
- </div>
+ <p class="lead">Die Excel-Datei mit den Antworten aus OneDrive oder SharePoint herunterladen und hier auswählen. Auch CSV- und JSON-Dateien dieser Seite gehen. Die Daten bleiben in diesem Browserfenster und werden beim Neuladen verworfen.</p>
+ <div class="box"><input type="file" id="file" accept=".xlsx,.csv,.json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv,application/json" aria-label="Datei mit Antworten wählen">
+  <div class="btns"><button class="btn" id="demo">Beispieldaten ansehen</button></div>
+  <p class="stat" id="loadState">Noch keine Daten geladen.</p></div>
 </section>
 
 <style>
@@ -187,21 +174,19 @@ function download(name,text,type){const a=document.createElement('a');a.href=URL
 async function copy(text,msg){try{await navigator.clipboard.writeText(text);toast(msg)}catch(e){toast('Kopieren nicht möglich.')}}
 
 /* ================= Konfiguration ================= */
-const DEF={study:'Soundscape-Studie',contact:'Name, Institution, E-Mail-Adresse',privacyUrl:'',points:[{id:'mp1',name:'Messpunkt 1'},{id:'mp2',name:'Messpunkt 2'}],phase:'bestand',minListen:30,who5:true,ssid:true,paqMode:'slider',supabaseUrl:'',supabaseKey:'',table:'responses'};
+const DEF={study:'Soundscape-Studie',contact:'Name, Institution, E-Mail-Adresse',privacyUrl:'',points:[{id:'mp1',name:'Messpunkt 1'},{id:'mp2',name:'Messpunkt 2'}],phase:'bestand',minListen:30,who5:true,ssid:true,paqMode:'slider',flowUrl:''};
 let cfg=JSON.parse(JSON.stringify(DEF));
-const F=['study','contact','privacyUrl','phase','minListen','paqMode','supabaseUrl','supabaseKey'],B=['who5','ssid'];
+const F=['study','contact','privacyUrl','phase','minListen','paqMode','flowUrl'],B=['who5','ssid'];
 function fillForm(){for(const k of F)$('c_'+k).value=cfg[k]??'';for(const k of B)$('c_'+k).checked=!!cfg[k];renderPts();update()}
 function renderPts(){$('pts').innerHTML=cfg.points.map((p,i)=>`<div class="pt"><input data-pi="${i}" data-pk="id" value="${esc(p.id)}" aria-label="Kürzel" autocomplete="off" spellcheck="false"><input data-pi="${i}" data-pk="name" value="${esc(p.name)}" aria-label="Name" autocomplete="off"><button class="btn x" data-del="${i}" aria-label="Messpunkt ${i+1} entfernen" title="Entfernen">✕</button></div>`).join('')}
 function readForm(){for(const k of F)cfg[k]=$('c_'+k).value.trim();cfg.minListen=Math.max(5,Math.min(600,parseInt(cfg.minListen,10)||30));for(const k of B)cfg[k]=$('c_'+k).checked}
 function problems(){const p=[],ids=new Set();cfg.points.forEach((x,i)=>{if(!/^[a-z0-9-]{1,30}$/.test(x.id))p.push(`Messpunkt ${i+1}: Kürzel nur a–z, 0–9 und Bindestrich.`);if(ids.has(x.id))p.push(`Kürzel „${x.id}“ ist doppelt.`);ids.add(x.id);if(!x.name)p.push(`Messpunkt ${i+1}: Name fehlt.`)});
  if(!cfg.points.length)p.push('Mindestens ein Messpunkt wird gebraucht.');
  if(cfg.privacyUrl&&!/^https:\/\//.test(cfg.privacyUrl))p.push('Datenschutz-Link muss mit https:// beginnen.');
- if(cfg.supabaseUrl&&!/^https:\/\/[^/\s]+\/?$/.test(cfg.supabaseUrl))p.push('Project URL hat nicht die Form https://xxxx.supabase.co.');
- if(/^sb_secret_/.test(cfg.supabaseKey)||(/^eyJ/.test(cfg.supabaseKey)&&/service_role/.test(atobSafe(cfg.supabaseKey.split('.')[1]))))p.push('Das ist ein geheimer Schlüssel. Bitte den Publishable Key verwenden.');
+ if(cfg.flowUrl&&!/^https:\/\/\S+$/.test(cfg.flowUrl))p.push('Die Flow-Adresse muss mit https:// beginnen.');
  return p}
-function atobSafe(x){try{x=(x||'').replace(/-/g,'+').replace(/_/g,'/');return atob(x+'==='.slice((x.length+3)%4))}catch(e){return''}}
-function cfgText(){const o={...cfg,supabaseUrl:cfg.supabaseUrl.replace(/\/$/,'')};return'// Konfiguration der Soundscape-Befragung.\n// Am einfachsten mit admin.html bearbeiten und hier einfügen.\nwindow.SSQ_CONFIG = '+JSON.stringify(o,null,2)+';\n'}
-function update(){readForm();const p=problems();$('cfgCheck').innerHTML=p.length?p.map(x=>`<span class="err">${esc(x)}</span>`).join('<br>'):(cfg.supabaseUrl&&cfg.supabaseKey?'Konfiguration vollständig.':'Ohne Supabase-Angaben läuft die Befragung im Testmodus.');
+function cfgText(){const o={...cfg};delete o.supabaseUrl;delete o.supabaseKey;delete o.table;return'// Konfiguration der Soundscape-Befragung.\n// Am einfachsten mit admin.html bearbeiten und hier einfügen.\nwindow.SSQ_CONFIG = '+JSON.stringify(o,null,2)+';\n'}
+function update(){readForm();const p=problems();$('cfgCheck').innerHTML=p.length?p.map(x=>`<span class="err">${esc(x)}</span>`).join('<br>'):(cfg.flowUrl?(/sig=/.test(cfg.flowUrl)?'Konfiguration vollständig.':'Konfiguration vollständig. Hinweis: Die Flow-Adresse enthält keine Signatur (sig=). Ist beim Auslöser „Jeder“ eingestellt?'):'Ohne Flow-Adresse läuft die Befragung im Testmodus und überträgt nichts.');
  $('cfgOut').textContent=cfgText();$('cfgCopy').disabled=$('cfgDl').disabled=p.length>0;renderQR()}
 async function loadCfg(){try{const r=await fetch('config.js',{cache:'no-store'});if(!r.ok)throw 0;const t=await r.text(),j=JSON.parse(t.slice(t.indexOf('{'),t.lastIndexOf('}')+1));cfg={...JSON.parse(JSON.stringify(DEF)),...j};cfg.points=Array.isArray(j.points)?j.points.map(p=>({id:String(p.id||''),name:String(p.name||'')})):DEF.points;$('cfgState').textContent='Aktuelle config.js geladen.'}
  catch(e){$('cfgState').textContent='config.js konnte nicht geladen werden (z. B. lokal geöffnet). Es werden Standardwerte gezeigt.'}fillForm()}
@@ -235,7 +220,7 @@ function derive(r){const i=iso(r),w=wb(r),wv=WHO.map(k=>r[k]);r.iso_pleasant=i?+
  r._pt=r.point_name||r.point||'–';r._ph=PH[r.phase]||r.phase||'';return r}
 
 /* ================= Daten laden ================= */
-let data=[],sample=false,filter='',pfilter='',token=null;
+let data=[],sample=false,filter='',pfilter='';
 function parseCSV(t){t=t.replace(/^\ufeff/,'');const nl=t.indexOf('\n'),first=nl>0?t.slice(0,nl):t,d=(first.match(/;/g)||[]).length>(first.match(/,/g)||[]).length?';':',';
  const rows=[];let row=[],f='',q=false;for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}else if(c==='"')q=true;else if(c===d){row.push(f);f=''}else if(c==='\n'){row.push(f);rows.push(row);row=[];f=''}else if(c!=='\r')f+=c}
  if(f!==''||row.length){row.push(f);rows.push(row)}return{rows:rows.filter(r=>r.some(x=>x!=='')),d}}
@@ -247,23 +232,28 @@ function setData(recs,label){recs=recs.filter(r=>r&&(r.id||r.paq_pleasant!=null|
 function loadText(text,name){let recs;if(/^\s*[\[{]/.test(text)){let j=JSON.parse(text);if(!Array.isArray(j))j=j.rows||j.data||[j];recs=j.map(fromRow)}
  else{const{rows,d}=parseCSV(text),h=rows[0].map(x=>x.trim());recs=rows.slice(1).map(r=>{const o={};h.forEach((k,i)=>{o[k]=k==='data'?r[i]:conv(r[i],d)});return fromRow(o)})}
  setData(recs,`aus „${name}“ geladen`);$('loadState').textContent=`${data.length} Antworten aus „${name}“.`}
-async function readFile(f){if(!f)return;try{loadText(await f.text(),f.name)}catch(e){$('loadState').textContent='Die Datei konnte nicht gelesen werden.'}}
+async function readFile(f){if(!f)return;try{if(/\.xlsx$/i.test(f.name)){const recs=await readXlsx(await f.arrayBuffer());setData(recs.map(fromRow).filter(r=>r.status!=='test'),`aus „${f.name}“ geladen`);$('loadState').textContent=`${data.length} Antworten aus „${f.name}“ (Testeinträge ausgeblendet).`}else loadText(await f.text(),f.name)}catch(e){$('loadState').textContent='Die Datei konnte nicht gelesen werden: '+(e.message||e)}}
 $('file').addEventListener('change',e=>readFile(e.target.files[0]));
 
-/* Supabase: Anmeldung (Admin-Konto) und Abruf */
-const sbBase=()=>cfg.supabaseUrl.replace(/\/$/,'');
-const sbHead=extra=>Object.assign({apikey:cfg.supabaseKey},extra||{});
-$('login').addEventListener('submit',async e=>{e.preventDefault();const st=$('dbState');
- if(!cfg.supabaseUrl||!cfg.supabaseKey){st.textContent='Zuerst Project URL und Publishable Key in der Konfiguration eintragen.';return}
- st.textContent='Anmeldung …';
- try{const r=await fetch(`${sbBase()}/auth/v1/token?grant_type=password`,{method:'POST',headers:sbHead({'Content-Type':'application/json'}),body:JSON.stringify({email:$('lmail').value.trim(),password:$('lpass').value})});
-  const j=await r.json().catch(()=>({}));if(!r.ok||!j.access_token)throw new Error(j.error_description||j.msg||'Anmeldung fehlgeschlagen');token=j.access_token;$('lpass').value='';
-  st.textContent='Angemeldet. Lade Antworten …';const all=[];
-  for(let off=0;;off+=1000){const q=await fetch(`${sbBase()}/rest/v1/${encodeURIComponent(cfg.table||'responses')}?select=id,created_at,point,phase,status,data&order=created_at.asc&limit=1000&offset=${off}`,{headers:sbHead({Authorization:'Bearer '+token})});
-   if(!q.ok)throw new Error('Abruf fehlgeschlagen (HTTP '+q.status+')');const rows=await q.json();all.push(...rows);if(rows.length<1000)break}
-  if(!all.length){st.textContent='Angemeldet, aber keine Antworten sichtbar. Ist die E-Mail in supabase.sql als Admin eingetragen?';return}
-  st.textContent=`${all.length} Antworten aus Supabase geladen (${new Date().toLocaleTimeString('de-DE')}).`;setData(all.map(fromRow),'aus Supabase geladen')}
- catch(err){st.textContent=String(err.message||err)}});
+/* Excel (.xlsx) ohne Bibliothek lesen: ZIP-Verzeichnis, Entpacken mit DecompressionStream, XML mit DOMParser */
+async function readXlsx(buf){const u8=new Uint8Array(buf),dv=new DataView(buf),td=new TextDecoder();let e=u8.length-22;while(e>=0&&dv.getUint32(e,true)!==0x06054b50)e--;if(e<0)throw new Error('keine XLSX-Datei');
+ const files={};let p=dv.getUint32(e+16,true);for(let i=0,n=dv.getUint16(e+10,true);i<n;i++){const nl=dv.getUint16(p+28,true),xl=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true);files[td.decode(u8.subarray(p+46,p+46+nl))]={m:dv.getUint16(p+10,true),size:dv.getUint32(p+20,true),off:dv.getUint32(p+42,true)};p+=46+nl+xl+cl}
+ const get=async name=>{const f=files[name];if(!f)return null;const st=f.off+30+dv.getUint16(f.off+26,true)+dv.getUint16(f.off+28,true),raw=u8.subarray(st,st+f.size);
+  if(f.m===0)return td.decode(raw);return td.decode(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer())};
+ const xml=t=>new DOMParser().parseFromString(t,'application/xml'),txt=el=>[...el.getElementsByTagName('t')].map(t=>t.textContent).join('');
+ const ssx=await get('xl/sharedStrings.xml'),ss=ssx?[...xml(ssx).getElementsByTagName('si')].map(txt):[];
+ const col=r=>{let n=0;for(const ch of r.replace(/\d+/g,''))n=n*26+ch.charCodeAt(0)-64;return n-1};
+ for(const name of Object.keys(files).filter(n=>/^xl\/worksheets\/sheet\d+\.xml$/.test(n)).sort()){const d=xml(await get(name)),rows=[];
+  for(const r of d.getElementsByTagName('row')){const row=[];for(const c of r.getElementsByTagName('c')){const t=c.getAttribute('t'),v=c.getElementsByTagName('v')[0]?.textContent;row[col(c.getAttribute('r'))]=t==='s'?ss[+v]:t==='inlineStr'?txt(c):v??''}rows.push(row)}
+  const h=(rows[0]||[]).map(x=>String(x??'').trim().toLowerCase()),j=h.indexOf('json');if(j<0)continue;
+  return rows.slice(1).map(r=>r[j]).filter(Boolean).map(t=>{try{return JSON.parse(t)}catch(e){return null}}).filter(Boolean)}
+ throw new Error('Keine Tabelle mit einer Spalte „json“ gefunden.')}
+
+/* Testeintrag an den Flow */
+async function testSend(){const st=$('testState');readForm();if(!/^https:\/\/\S+$/.test(cfg.flowUrl)){st.textContent='Zuerst die Flow-Adresse eintragen.';return}
+ const r={id:'test-'+Date.now().toString(36),app:'ssq-web-1',status:'test',study:cfg.study,point:cfg.points[0]?.id||'test',point_name:'Testeintrag',phase:cfg.phase,consent:true,t_end:new Date().toISOString(),iso_pleasant:0,iso_eventful:0,wb_index:50,wb_cat:'neutral',listen_sec:30};
+ try{await fetch(cfg.flowUrl,{method:'POST',mode:'no-cors',body:new URLSearchParams({payload:JSON.stringify(r)})});st.textContent='Gesendet. In der Excel-Datei sollte in etwa einer Minute eine Zeile mit status „test“ erscheinen.'}
+ catch(err){st.textContent='Senden fehlgeschlagen. Internetverbindung und Adresse prüfen.'}}
 
 /* Beispieldaten */
 function sampleData(){let s=7;const rnd=()=>(s=(s*16807)%2147483647)/2147483647,pick=(a,b)=>Math.max(a,Math.min(b,Math.round(a+(b-a)*rnd()))),cl=v=>Math.max(-1,Math.min(1,+v.toFixed(2)));
@@ -276,7 +266,7 @@ function sampleData(){let s=7;const rnd=()=>(s=(s*16807)%2147483647)/2147483647,
 /* ================= Auswertung ================= */
 function pearson(x,y){const n=x.length;if(n<3)return null;const mx=mean(x),my=mean(y);let a=0,b=0,c=0;for(let i=0;i<n;i++){a+=(x[i]-mx)*(y[i]-my);b+=(x[i]-mx)**2;c+=(y[i]-my)**2}return b&&c?a/Math.sqrt(b*c):null}
 function renderStats(){const el=$('stats');const all=sample?sampleData():data;
- if(!all.length){el.innerHTML='<section><h2>Auswertung</h2><p class="lead">Noch keine Daten. Oben aus Supabase oder aus einer Datei laden, oder Beispieldaten ansehen.</p></section>';return}
+ if(!all.length){el.innerHTML='<section><h2>Auswertung</h2><p class="lead">Noch keine Daten. Oben die Excel-Datei laden oder Beispieldaten ansehen.</p></section>';return}
  const points=[...new Set(all.map(r=>r._pt))].sort(),phases=[...new Set(all.map(r=>r._ph).filter(Boolean))],rows=all.filter(r=>(!filter||r._pt===filter)&&(!pfilter||r._ph===pfilter)),valid=rows.filter(r=>r.iso_pleasant!=null);
  const both=valid.filter(r=>r.wb_index!=null),rr=pearson(both.map(r=>r.wb_index),both.map(r=>r.iso_pleasant));
  const groups=['gut','neutral','schlecht'].map(g=>{const s=valid.filter(r=>r.wb_cat===g);return{g,n:s.length,p:mean(s.map(r=>r.iso_pleasant)),e:mean(s.map(r=>r.iso_eventful))}});
@@ -328,6 +318,7 @@ document.addEventListener('change',e=>{const t=e.target;if(t.id?.startsWith('c_'
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
  if(b.id==='addPt'){const n=cfg.points.length+1;cfg.points.push({id:'mp'+n,name:'Messpunkt '+n});renderPts();update()}
  else if(b.dataset.del!=null){cfg.points.splice(+b.dataset.del,1);renderPts();update()}
+ else if(b.id==='testSend')testSend();
  else if(b.id==='cfgCopy')copy(cfgText(),'config.js kopiert.');
  else if(b.id==='cfgDl')download('config.js',cfgText(),'text/javascript');
  else if(b.id==='print'){if(!links.length){toast('Erst die Adresse der Befragung eintragen.');return}window.print()}
