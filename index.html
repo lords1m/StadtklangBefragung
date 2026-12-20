@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Soundscape-Befragung</title>
+<meta name="description" content="Kurze Befragung vor Ort: Wie erleben Sie die Geräusche an diesem Ort? Dauer etwa 5 bis 7 Minuten.">
+<meta name="theme-color" content="#1f3fd6">
+<style>
+/* Keine externen Schriften oder Skripte: es werden keine Daten an Dritte übertragen. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b0e1f);--ink:light-dark(#111216,#eef0f8);--mut:light-dark(#5b5f6b,#a7abba);--line:light-dark(#dfe1e8,#2a2f4a);--brand:light-dark(#1f3fd6,#8299ff);--on:light-dark(#fff,#0b0e1f);--soft:light-dark(#f1f3ff,#151a36);--acc:light-dark(#ea4a2a,#ff7a5c)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;overflow-x:clip}
+h1,h2{line-height:1.1;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.wrap{max-width:680px;margin:0 auto;padding:0 16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#top{background:var(--brand);color:var(--on);padding-top:env(safe-area-inset-top)}
+#top .wrap{padding-block:18px 16px;display:grid;gap:10px}
+#top .row{display:flex;align-items:flex-start;gap:12px;justify-content:space-between}
+#top h1{font-size:clamp(24px,6vw,34px);font-weight:800;hyphens:auto;overflow-wrap:break-word;flex:1}
+#top p{margin:0;opacity:.9;font-size:15px}
+#top .ghost{background:transparent;border:1.5px solid currentColor;color:inherit;border-radius:999px;padding:8px 14px;min-height:44px;font-weight:600;flex:none}
+#prog{height:6px;border-radius:6px;background:color-mix(in srgb,var(--on) 25%,transparent);overflow:hidden}
+#prog i{display:block;height:100%;background:var(--on);width:0;transition:width .25s}
+</style>
+<header id="top"><div class="wrap">
+  <div class="row"><h1 id="ttl">Soundscape-Befragung</h1><button class="ghost" id="hdrBtn" hidden>Abbrechen</button></div>
+  <p id="sub">Wie erleben Sie die Geräusche an diesem Ort?</p>
+  <div id="prog"><i></i></div>
+</div></header>
+
+<style>
+main{padding:20px 0 120px}
+section{margin:0 0 24px}
+.lead{color:var(--mut);margin:0 0 18px}
+.big{color:var(--ink);font-size:18px}
+.q{border-top:1px solid var(--line);padding:18px 0 4px}
+.q.miss .qt,.mrow.miss b{color:var(--acc)}
+.qt{font-weight:600;font-size:18px;margin:0 0 12px}
+.opts{display:grid;gap:8px}
+.opt{display:block;width:100%;text-align:start;min-height:48px;padding:11px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg)}
+.opt[aria-pressed=true],.seg button[aria-pressed=true],.scale button[aria-pressed=true]{background:var(--brand);border-color:var(--brand);color:var(--on)}
+.opt.na{color:var(--mut);border-style:dashed}
+.scale{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:6px}
+.scale button{min-height:50px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);font-weight:600;font-size:18px}
+.ends{display:flex;justify-content:space-between;gap:12px;color:var(--mut);font-size:14px;margin-top:6px}
+.ends span:last-child{text-align:end}
+.legend{font-size:14px;color:var(--mut);margin:0 0 10px}
+.mrow{padding:10px 0;border-bottom:1px dashed var(--line)}
+.mrow b{display:block;font-size:17px;margin-bottom:8px}
+.mrow small{font-weight:400;color:var(--mut);font-size:14px}
+.seg{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:5px}
+.seg button{min-height:52px;padding:4px 2px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);font-size:13px;line-height:1.15;hyphens:auto}
+.chk{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;margin:8px 0}
+.chk input{width:24px;height:24px;flex:none;margin:1px 0 0;accent-color:var(--brand)}
+label.f{display:grid;gap:6px;font-weight:600;font-size:15px}
+.f input,textarea{width:100%;min-height:46px;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);font-size:16px;font-weight:400}
+textarea{min-height:96px;resize:vertical}
+.note{background:var(--soft);border-radius:12px;padding:12px 14px;font-size:15px}
+.warn{background:var(--acc);color:light-dark(#fff,#1a0b06);border-radius:12px;padding:10px 14px;font-weight:600;margin:0 0 16px}
+.btn{min-height:48px;padding:10px 18px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);font-weight:600}
+.btn.pri{background:var(--brand);border-color:var(--brand);color:var(--on)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.stat{font-size:15px;color:var(--mut);margin:10px 0 0}
+ul.info{padding-left:20px;margin:0 0 12px}
+ul.info li{margin:4px 0}
+a{color:var(--brand)}
+.listen{display:grid;place-items:center;gap:10px;padding:4px 0 14px}
+.lrow{display:flex;gap:14px;align-items:center;justify-content:center;flex-wrap:wrap}
+.lrow .btn{min-width:170px}
+.ring{--p:0;width:min(46vw,180px);aspect-ratio:1;border-radius:50%;border:0;display:grid;place-items:center;background:conic-gradient(var(--acc) calc(var(--p)*1turn),var(--soft) 0);color:var(--ink)}
+.ring>span{width:78%;aspect-ratio:1;border-radius:50%;background:var(--bg);display:grid;place-items:center;font-weight:800;font-size:clamp(26px,8vw,38px);line-height:1}
+.ring>span>span{display:block;text-align:center}
+.ring small{display:block;font-size:15px;font-weight:600;color:var(--mut);margin-top:4px}
+.link{background:none;border:0;color:var(--brand);text-decoration:underline;min-height:44px;padding:0 6px}
+.done{font-size:64px;line-height:1;margin:8px 0 12px;color:var(--brand)}
+</style>
+<main><div class="wrap" id="app"></div></main>
+
+<style>
+#bar{position:fixed;inset:auto 0 0 0;background:var(--bg);border-top:1px solid var(--line);padding:10px 0 calc(10px + env(safe-area-inset-bottom))}
+#bar .wrap{display:flex;gap:10px}
+#bar button{min-height:52px;border-radius:14px;font-weight:700;font-size:17px}
+#back{flex:0 0 auto;padding:0 18px;border:1.5px solid var(--line);background:var(--bg)}
+#next{flex:1;border:0;background:var(--brand);color:var(--on)}
+#next:disabled{opacity:.45;cursor:not-allowed}
+#dlg{position:fixed;inset:0;background:rgb(0 0 0/.45);display:grid;place-items:center;padding:16px;z-index:9}
+#dlg[hidden]{display:none}
+#dlg>div{background:var(--bg);border-radius:16px;padding:20px;max-width:420px;width:100%}
+#dlg p{margin:0 0 14px;font-size:17px}
+#toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:15px;z-index:8;max-width:90vw}
+#toast[hidden]{display:none}
+</style>
+<nav id="bar"><div class="wrap"><button id="back">Zurück</button><button id="next">Weiter</button></div></nav>
+<div id="dlg" hidden role="dialog" aria-modal="true"><div><p id="dlgMsg"></p><div class="btns" id="dlgBtns"></div></div></div>
+<div id="toast" hidden role="status"></div>
+<noscript><p class="wrap">Bitte aktivieren Sie JavaScript, um an der Befragung teilzunehmen.</p></noscript>
+
+<script>
+{
+/* ================================================================
+   KONFIGURATION – vor dem Einsatz anpassen (siehe README.md)
+   ================================================================ */
+const CONFIG={
+  study:'Soundscape-Studie',                       // Name der Studie (erscheint auf der Startseite)
+  contact:'Name, Institution, E-Mail-Adresse',     // Verantwortliche Stelle für die Einwilligung
+  privacyUrl:'',                                   // Link zu den Datenschutzhinweisen (https://…)
+  points:[                                         // Messpunkte; Link je Ort: …/index.html?ort=mp1
+    {id:'mp1',name:'Messpunkt 1'},
+    {id:'mp2',name:'Messpunkt 2'}
+  ],
+  phase:'bestand',                                 // bestand | vorher | nachher (per Link überschreibbar: &phase=nachher)
+  minListen:30,                                    // Mindest-Hördauer in Sekunden (fest, für Teilnehmende nicht änderbar)
+  who5:true,                                       // WHO-5-Wohlbefinden (letzte zwei Wochen) abfragen
+  ssid:true,                                       // SSID-Zusatzfragen (Lautstärke, Wiederbesuch)
+  supabaseUrl:'',                                  // z. B. https://abcdefgh.supabase.co
+  supabaseKey:'',                                  // Publishable Key aus Supabase (sb_publishable_…, darf öffentlich sein)
+  table:'responses'
+};
+
+/* ================================================================
+   Fragebogen
+   Verfahren A im Wortlaut der DIN ISO/TS 12913-2:2020-11, Anhang C.3.1;
+   nur „ankreuzen“ ist für den Touchscreen zu „wählen“ angepasst.
+   ================================================================ */
+const APP='ssq-web-1';
+const PHASES={bestand:'Bestandsaufnahme',vorher:'Vorher (vor Maßnahme)',nachher:'Nachher (nach Maßnahme)'};
+const PAQ=[['pleasant','angenehm'],['chaotic','chaotisch'],['vibrant','lebendig'],['uneventful','ereignisarm'],['calm','ruhig'],['annoying','störend'],['eventful','ereignisreich'],['monotonous','eintönig']];
+const AGREE=[[5,'uneingeschränkt zu'],[4,'zu'],[3,'weder zu noch nicht zu'],[2,'nicht zu'],[1,'überhaupt nicht zu']];
+const SRC=[['src_traffic','Verkehrslärm','z. B. Autos, Busse, Züge, Flugzeuge'],['src_other','Sonstiger Lärm','z. B. Sirenen, Bauarbeiten, Industrie, Verladen von Gütern'],['src_human','Geräusche von Menschen','z. B. Konversation, Lachen, spielende Kinder, Schritte'],['src_natural','Naturgeräusche','z. B. singende Vögel, fließendes Wasser, Wind in der Vegetation']];
+const SRCS=[[1,'gar nicht'],[2,'ein wenig'],[3,'mäßig'],[4,'viel'],[5,'herrscht vollständig vor']];
+const WHO=[['who1','… war ich froh und guter Laune'],['who2','… habe ich mich ruhig und entspannt gefühlt'],['who3','… habe ich mich energisch und aktiv gefühlt'],['who4','… habe ich mich beim Aufwachen frisch und ausgeruht gefühlt'],['who5','… war mein Alltag voller Dinge, die mich interessieren']];
+const WHOS=[[5,'Die ganze Zeit'],[4,'Meistens'],[3,'Etwas mehr als die Hälfte der Zeit'],[2,'Etwas weniger als die Hälfte der Zeit'],[1,'Ab und zu'],[0,'Zu keinem Zeitpunkt']];
+const DEG=['überhaupt nicht','ein wenig','mäßig','ziemlich','sehr'].map((l,i)=>[i+1,l]);
+const NA=[-1,'Keine Angabe'];
+const W={mood:.35,day:.15,stress:.15,burden:.2,anticip:.15},CUT={good:60,bad:40};
+
+const qs=new URLSearchParams(location.search);
+const POINT=CONFIG.points.find(p=>p.id.toLowerCase()===(qs.get('ort')||'').toLowerCase())||null;
+const PHASE=PHASES[(qs.get('phase')||'').toLowerCase()]?(qs.get('phase')||'').toLowerCase():CONFIG.phase;
+const LIVE=!!(CONFIG.supabaseUrl&&CONFIG.supabaseKey);
+
+const STEPS=[
+ {k:'consent',t:'Willkommen'},
+ {k:'where',t:'Wo sind Sie gerade?',when:()=>!POINT,qs:[
+  {id:'point',type:'col',text:'An welchem Ort nehmen Sie gerade teil?',opts:[...CONFIG.points.map(p=>[p.id,p.name]),['andere','An einem anderen Ort']]},
+  {id:'point_other',type:'text',opt:true,when:r=>r.point==='andere',text:'Welcher Ort ist das?',short:true}]},
+ {k:'mood',t:'Wie geht es Ihnen?',lead:'Bevor es um die Geräusche geht, möchten wir wissen, wie Sie sich gerade fühlen. Es gibt keine richtigen oder falschen Antworten.',qs:[
+  {id:'mood',type:'scale',n:7,text:'Wie geht es Ihnen gerade?',lo:'sehr schlecht',hi:'sehr gut'},
+  {id:'arousal',type:'scale',n:7,text:'Wie aufgeweckt oder angespannt fühlen Sie sich gerade?',lo:'ruhig, schläfrig',hi:'aufgeregt, hellwach'},
+  {id:'stress',type:'col',text:'Wie gestresst fühlen Sie sich im Moment?',opts:DEG},
+  {id:'fatigue',type:'col',text:'Wie müde oder erschöpft sind Sie gerade?',opts:DEG}]},
+ {k:'mind',t:'Was Sie gerade beschäftigt',lead:'Ihre Stimmung beeinflusst, wie Sie die Umgebung erleben. Jede Frage können Sie mit „Keine Angabe“ beantworten oder überspringen.',qs:[
+  {id:'day',type:'col',text:'Wie ist Ihr Tag bisher verlaufen?',opts:[[5,'Sehr gut'],[4,'Gut'],[3,'Teils, teils'],[2,'Schlecht'],[1,'Sehr schlecht'],NA]},
+  {id:'burden',type:'col',text:'Gibt es zurzeit etwas, das Sie belastet oder Ihnen Sorgen macht?',opts:[[0,'Nein'],[1,'Ja, ein wenig'],[2,'Ja, deutlich'],[3,'Ja, stark'],NA]},
+  {id:'burden_areas',type:'multi',opt:true,when:r=>r.burden>0,text:'Wenn Sie mögen: Aus welchem Bereich? (mehrere möglich)',opts:['Arbeit / Ausbildung','Familie / Partnerschaft','Gesundheit','Finanzen','Wohnen','Zeitdruck / Termine','Sonstiges','Möchte ich nicht sagen']},
+  {id:'anticip',type:'col',text:'Gibt es etwas, worauf Sie sich heute oder in nächster Zeit freuen?',opts:[[0,'Nein'],[1,'Ja, ein wenig'],[2,'Ja, deutlich'],[3,'Ja, sehr'],NA]}]},
+ {k:'who5',when:()=>CONFIG.who5,t:'Die letzten zwei Wochen',lead:'Bitte geben Sie bei jeder Aussage an, was am ehesten zutrifft. In den letzten zwei Wochen …',qs:WHO.map(([id,text])=>({id,type:'col',text,opts:WHOS}))},
+ {k:'stay',t:'Ihr Aufenthalt hier',qs:[
+  {id:'purpose',type:'col',text:'Was machen Sie gerade hier?',opts:[[1,'Ich gehe nur hindurch'],[2,'Ich halte mich hier auf (Pause, Erholung)'],[3,'Arbeit'],[4,'Einkaufen, Erledigungen'],[5,'Ich wohne hier'],[6,'Sonstiges']]},
+  {id:'resident',type:'col',text:'Wohnen Sie in der näheren Umgebung (etwa 500 m)?',opts:[[1,'Ja'],[0,'Nein'],NA]},
+  {id:'freq',type:'col',text:'Wie oft sind Sie an diesem Ort?',opts:[[1,'Zum ersten Mal'],[2,'Selten'],[3,'Manchmal'],[4,'Oft'],[5,'Sehr oft']]},
+  {id:'here',type:'col',text:'Wie lange sind Sie heute schon hier?',opts:[[1,'Weniger als 5 Minuten'],[2,'5 bis 15 Minuten'],[3,'15 bis 60 Minuten'],[4,'Länger als eine Stunde']]}]},
+ {k:'listen',t:'Bitte hinhören'},
+ {k:'src',t:'Geräuschquellen',qs:[{id:'src',type:'matrix',text:'In welchem Ausmaß hören Sie derzeit die folgenden vier Arten von Geräuschen?',cols:SRCS,rows:SRC,legend:'Bitte wählen Sie eine Antwortmöglichkeit je Geräuschart: gar nicht · ein wenig · mäßig · viel · herrscht vollständig vor'}]},
+ {k:'paq',t:'Eindruck der Geräuschumgebung',qs:[{id:'paq',type:'matrix',text:'In welchem Maße sind Sie für jede der folgenden 8 Skalen damit einverstanden bzw. nicht damit einverstanden, dass die vorliegende Umgebungsgeräuschumgebung Folgendes ist:',cols:AGREE,rows:PAQ.map(([k,l])=>['paq_'+k,l]),pre:true,legend:'Bitte wählen Sie eine Antwortmöglichkeit je Skala: Stimme uneingeschränkt zu · Stimme zu · Stimme weder zu noch nicht zu · Stimme nicht zu · Stimme überhaupt nicht zu'}]},
+ {k:'overall',t:'Gesamturteil',qs:[
+  {id:'overall',type:'col',text:'Wie würden Sie insgesamt die vorliegende Umgebungsgeräuschumgebung beschreiben?',opts:[[5,'Sehr gut'],[4,'Gut'],[3,'Weder gut noch schlecht'],[2,'Schlecht'],[1,'Sehr schlecht']]},
+  {id:'approp',type:'col',text:'Inwieweit ist die vorliegende Umgebungsgeräuschumgebung dem gegenwärtigen Ort insgesamt angemessen?',opts:[[1,'Gar nicht'],[2,'Nur wenig'],[3,'Mäßig'],[4,'Sehr'],[5,'Völlig']]},
+  {id:'loud',type:'col',when:()=>CONFIG.ssid,text:'Wie laut ist es hier gerade?',opts:[[1,'Überhaupt nicht laut'],[2,'Ein wenig laut'],[3,'Mäßig laut'],[4,'Sehr laut'],[5,'Extrem laut']]},
+  {id:'revisit',type:'col',when:()=>CONFIG.ssid,text:'Wie oft würden Sie gern an diesen Ort zurückkommen?',opts:[[1,'Nie'],[2,'Selten'],[3,'Manchmal'],[4,'Oft'],[5,'Sehr oft']]}]},
+ {k:'person',t:'Zu Ihrer Person',lead:'Fast geschafft. Diese Angaben brauchen wir, um die Stichprobe zu beschreiben.',qs:[
+  {id:'age',type:'col',text:'Wie alt sind Sie?',opts:[[1,'18–24'],[2,'25–34'],[3,'35–44'],[4,'45–54'],[5,'55–64'],[6,'65–74'],[7,'75 oder älter'],NA]},
+  {id:'gender',type:'col',text:'Welchem Geschlecht ordnen Sie sich zu?',opts:[[1,'Weiblich'],[2,'Männlich'],[3,'Divers'],NA]},
+  {id:'hearing',type:'col',text:'Haben Sie eine bekannte Hörbeeinträchtigung?',opts:[[0,'Nein'],[1,'Ja, leicht'],[2,'Ja, deutlich'],NA]},
+  {id:'noisesens',type:'col',text:'Wie lärmempfindlich sind Sie im Allgemeinen?',opts:[...DEG,NA]},
+  {id:'comment',type:'text',opt:true,text:'Möchten Sie noch etwas zu den Geräuschen hier sagen? (freiwillig)'}]},
+ {k:'end',t:'Vielen Dank!'}
+];
+
+/* ================================================================
+   Speicher, Hilfsfunktionen, Kennwerte
+   ================================================================ */
+const mem={};
+const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return k in mem?mem[k]:d}},set(k,v){mem[k]=v;try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}},del(k){delete mem[k];try{localStorage.removeItem(k)}catch(e){}}};
+const K={draft:'ssqw.draft.v1',queue:'ssqw.queue.v1',count:'ssqw.count.v1'};
+const $=id=>document.getElementById(id);
+const app=$('app');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+function isoLocal(d=new Date()){const o=-d.getTimezoneOffset(),s=o>=0?'+':'-',a=Math.abs(o);return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}${s}${pad(a/60|0)}:${pad(a%60)}`}
+const uid=()=>{try{return crypto.randomUUID()}catch(e){const h=[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,'0')).join('');return`${h.slice(0,8)}-${h.slice(8,12)}-4${h.slice(13,16)}-a${h.slice(17,20)}-${h.slice(20,32)}`}};
+const c45=Math.cos(Math.PI/4),norm=4+Math.sqrt(32);
+function iso(r){const v=PAQ.map(([k])=>r['paq_'+k]);if(v.some(x=>!(x>=1)))return null;const[pl,ch,vi,un,ca,an,ev,mo]=v;return{p:((pl-an)+c45*(ca-ch)+c45*(vi-mo))/norm,e:((ev-un)+c45*(ch-ca)+c45*(vi-mo))/norm}}
+function wb(r){const p=[],ok=x=>x!=null&&x>=0;if(ok(r.mood))p.push([(r.mood-1)/6,W.mood]);if(r.day>=1)p.push([(r.day-1)/4,W.day]);if(r.stress>=1)p.push([1-(r.stress-1)/4,W.stress]);if(ok(r.burden))p.push([1-r.burden/3,W.burden]);if(ok(r.anticip))p.push([r.anticip/3,W.anticip]);
+ const ws=p.reduce((a,[,w])=>a+w,0);return ws?Math.round(100*p.reduce((a,[v,w])=>a+v*w,0)/ws):null}
+function derive(r){const i=iso(r),w=wb(r),wv=WHO.map(([k])=>r[k]);r.iso_pleasant=i?+i.p.toFixed(4):null;r.iso_eventful=i?+i.e.toFixed(4):null;r.wb_index=w;r.wb_cat=w==null?'':w>=CUT.good?'gut':w<CUT.bad?'schlecht':'neutral';r.who5_pct=wv.every(x=>x!=null&&x>=0)?wv.reduce((a,b)=>a+b,0)*4:null;return r}
+
+/* ================================================================
+   Übertragung (Supabase REST, nur Einfügen) mit Offline-Warteschlange
+   ================================================================ */
+let sendState='idle',flushing=false;
+async function send(r){const res=await fetch(`${CONFIG.supabaseUrl.replace(/\/$/,'')}/rest/v1/${CONFIG.table}`,{method:'POST',headers:Object.assign({'apikey':CONFIG.supabaseKey,'Content-Type':'application/json','Prefer':'return=minimal'},CONFIG.supabaseKey.startsWith('eyJ')?{'Authorization':'Bearer '+CONFIG.supabaseKey}:{}),
+  body:JSON.stringify({id:r.id,app:r.app,point:r.point||null,phase:r.phase||null,status:r.status,data:r})});
+ if(!res.ok&&res.status!==409)throw new Error('HTTP '+res.status)}
+async function flush(){if(flushing||!LIVE)return;flushing=true;sendState='sending';showSend();
+ try{let q=ls.get(K.queue,[]);while(q.length){await send(q[0]);q=ls.get(K.queue,[]).slice(1);ls.set(K.queue,q)}sendState='sent'}catch(e){sendState='error'}finally{flushing=false;showSend()}}
+function submit(r){const q=ls.get(K.queue,[]).filter(x=>x.id!==r.id);q.push(r);ls.set(K.queue,q);ls.set(K.count,(ls.get(K.count,0)|0)+1);flush()}
+addEventListener('online',flush);
+function showSend(){const el=$('sendState');if(!el)return;const n=ls.get(K.queue,[]).length;
+ el.textContent=!LIVE?'Testmodus: Die Übertragung ist noch nicht eingerichtet. Die Antworten bleiben auf diesem Gerät.':sendState==='sending'?'Ihre Antworten werden übertragen …':n===0?'Ihre Antworten wurden übertragen.':'Die Übertragung hat nicht geklappt. Bitte prüfen Sie Ihre Internetverbindung und versuchen Sie es erneut.';
+ const b=$('resend');if(b)b.hidden=!LIVE||n===0||sendState==='sending'}
+
+/* ================================================================
+   Oberfläche
+   ================================================================ */
+let step=0,cur=null,timer=null;
+function toast(m){const t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,3600)}
+function ask(msg,btns){return new Promise(res=>{$('dlgMsg').textContent=msg;$('dlgBtns').innerHTML=btns.map((b,i)=>`<button class="btn ${b[2]||''}" data-i="${i}">${b[0]}</button>`).join('');$('dlg').hidden=false;
+ $('dlgBtns').onclick=e=>{const b=e.target.closest('button');if(!b)return;$('dlg').hidden=true;res(btns[+b.dataset.i][1])};$('dlgBtns').querySelector('button').focus()})}
+const steps=()=>STEPS.filter(s=>!s.when||s.when());
+const pressed=(a,b)=>String(a)===String(b)?'true':'false';
+const pointName=()=>POINT?POINT.name:cur?.point==='andere'?(cur.point_other||'anderer Ort'):(CONFIG.points.find(p=>p.id===cur?.point)?.name||'');
+
+function qHTML(q){if(q.when&&!q.when(cur))return'';const v=cur[q.id];let h=`<div class="q" id="q_${q.id}"><p class="qt">${q.text}</p>`;
+ if(q.type==='col')h+=`<div class="opts">${q.opts.map(([val,l])=>`<button class="opt${val===-1?' na':''}" data-q="${q.id}" data-v="${esc(val)}" aria-pressed="${pressed(v,val)}">${esc(l)}</button>`).join('')}</div>`;
+ else if(q.type==='scale')h+=`<div class="scale" style="--n:${q.n}">${Array.from({length:q.n},(_,i)=>`<button data-q="${q.id}" data-v="${i+1}" aria-pressed="${pressed(v,i+1)}" aria-label="${i+1} von ${q.n}">${i+1}</button>`).join('')}</div><div class="ends"><span>${q.lo}</span><span>${q.hi}</span></div>`;
+ else if(q.type==='multi'){const s=cur[q.id]||[];h+=`<div class="opts">${q.opts.map(l=>`<button class="opt" data-q="${q.id}" data-m="${esc(l)}" aria-pressed="${s.includes(l)}">${l}</button>`).join('')}</div>`}
+ else if(q.type==='text')h+=q.short?`<label class="f"><input id="f_${q.id}" data-t="${q.id}" maxlength="200" value="${esc(v||'')}" autocomplete="off"></label>`:`<textarea id="f_${q.id}" data-t="${q.id}" maxlength="1000">${esc(v||'')}</textarea>`;
+ else if(q.type==='matrix')h+=`<p class="legend">${q.legend}</p>`+q.rows.map(([id,l,ex])=>`<div class="mrow" id="q_${id}"><b>${q.pre?'– '+l:l}${ex?` <small>(${ex})</small>`:''}</b><div class="seg" style="--n:${q.cols.length}">${q.cols.map(([val,cl])=>`<button data-q="${id}" data-v="${val}" aria-pressed="${pressed(cur[id],val)}">${cl}</button>`).join('')}</div></div>`).join('');
+ return h+'</div>'}
+
+function missing(st){const out=[];if(st.k==='consent'&&!cur.consent)out.push('consent');if(st.k==='listen'&&!cur.listen_end&&!cur.listen_skip)out.push('listen');
+ for(const q of st.qs||[]){if(q.opt||(q.when&&!q.when(cur)))continue;if(q.type==='matrix'){for(const[id]of q.rows)if(cur[id]==null)out.push(id)}else if(cur[q.id]==null)out.push(q.id)}return out}
+
+function renderHeader(){const ss=steps(),st=ss[step],pn=pointName();
+ $('ttl').textContent=st.k==='consent'?CONFIG.study:st.t;
+ $('sub').textContent=st.k==='consent'?'Wie erleben Sie die Geräusche an diesem Ort?':`${pn?pn+' · ':''}Schritt ${step+1} von ${ss.length}`;
+ $('prog').firstElementChild.style.width=(100*(step+1)/ss.length)+'%';
+ $('hdrBtn').hidden=st.k==='consent'||st.k==='end';$('bar').hidden=st.k==='end';$('back').hidden=step===0;
+ const n=$('next');n.textContent=st.k==='consent'?'Einverstanden, los geht’s':st.k==='person'?'Absenden':'Weiter';n.disabled=st.k==='consent'&&!cur.consent}
+
+function render(){clearInterval(timer);renderHeader();renderStep()}
+
+const lmin=()=>CONFIG.minListen;
+const elapsed=()=>cur.listen_start?(Date.now()-(cur.listen_t0||Date.parse(cur.listen_start)))/1000:0;
+const clock=x=>`${Math.floor(x/60)}:${pad(Math.floor(x%60))}`;
+const fmtDur=m=>m>=60&&m%60===0?`${m/60} Minute${m>60?'n':''}`:`${m} Sekunden`;
+
+function renderStep(){const st=steps()[step];let h='';
+ if(st.k==='consent'){
+  h=`<section>${LIVE?'':'<p class="warn">Testmodus: Die Übertragung ist noch nicht eingerichtet.</p>'}
+  <p class="lead big">Wir untersuchen, wie Menschen die Geräusche an diesem Ort erleben${POINT?` (${esc(POINT.name)})`:''}. Die Befragung dauert etwa 5 bis 7 Minuten und findet direkt hier vor Ort statt.</p>
+  <ul class="info"><li>Die Teilnahme ist freiwillig. Alle Fragen sind optional: Sie können jede Frage unbeantwortet lassen und jederzeit abbrechen.</li>
+  <li>Wir fragen zuerst nach Ihrem Befinden, weil die Stimmung beeinflusst, wie man Geräusche wahrnimmt.</li>
+  <li>Wir erfassen weder Ihren Namen noch Kontaktdaten oder Ihren Standort per GPS. Gespeichert werden nur Ihre Antworten mit Datum und Uhrzeit; ausgewertet werden sie nur für diese Studie.</li>
+  <li>Am Messpunkt kann eine Tonaufnahme der Umgebung laufen. Sie dient der akustischen Messung und wird Ihren Antworten über die Uhrzeit zugeordnet.</li></ul>
+  <p class="stat">Verantwortlich: ${esc(CONFIG.contact)}${CONFIG.privacyUrl&&/^https:\/\//.test(CONFIG.privacyUrl)?` · <a href="${esc(CONFIG.privacyUrl)}" target="_blank" rel="noopener">Datenschutzhinweise</a>`:''}</p>
+  <label class="chk"><input type="checkbox" id="consent"${cur.consent?' checked':''}><span>Ich bin mindestens 18 Jahre alt, habe die Informationen gelesen und bin einverstanden, dass meine Antworten, auch die zu meinem Befinden, für diese Studie gespeichert und ausgewertet werden.</span></label></section>`}
+ else if(st.k==='listen'){const min=lmin(),done=!!cur.listen_end,run=!!cur.listen_start&&!done;
+  h=`<section><p class="lead big">Bitte nehmen Sie Kopfhörer ab und hören Sie mindestens ${fmtDur(min)} lang bewusst auf die Geräusche um Sie herum. Bleiben Sie dabei stehen. Wenn Sie möchten, beschreiben Sie nebenbei, was Sie hören. Tippen Sie auf „Fertig“, wenn Sie so weit sind.</p>
+  <div class="listen"><button class="ring" id="ring" style="--p:${done||cur.listen_skip?1:0}"><span><span>${done?'✓':run?clock(elapsed()):'Start'}<small>${done?clock(cur.listen_sec||0)+' gehört':run?'läuft':'mind. '+fmtDur(min)}</small></span></span></button>
+  ${done?'':`<div class="lrow"><button class="btn pri" id="lstop"${run?'':' hidden'} disabled>Fertig</button><button class="link" id="skip">Überspringen</button></div>`}</div>
+  <label class="f">Hörbeschreibung (freiwillig)<textarea id="f_listen_desc" data-t="listen_desc" maxlength="3000" placeholder="Was hören Sie? Was fällt Ihnen auf?">${esc(cur.listen_desc||'')}</textarea></label></section>`}
+ else if(st.k==='end'){
+  h=`<section><div class="done">✓</div><p class="lead big">Vielen Dank für Ihre Teilnahme!</p><p class="stat" id="sendState" role="status"></p>
+  <div class="btns"><button class="btn pri" id="resend" hidden>Erneut senden</button></div>
+  <p class="stat" style="margin-top:28px">Sie können das Fenster jetzt schließen. <button class="link" id="restart">Neue Befragung auf diesem Gerät starten</button></p></section>`}
+ else h=`<section>${st.lead?`<p class="lead">${st.lead}</p>`:''}${st.qs.map(qHTML).join('')}</section>`;
+ app.innerHTML=h;if(st.k==='listen'&&cur.listen_start&&!cur.listen_end)tick();if(st.k==='end')showSend()}
+
+function tick(){clearInterval(timer);const min=lmin();
+ const upd=()=>{const r=$('ring');if(!r||!cur||cur.listen_end){clearInterval(timer);return}const x=elapsed();
+  r.style.setProperty('--p',Math.min(1,x/min));r.querySelector('span>span').firstChild.textContent=clock(x);
+  r.querySelector('small').textContent=x<min?`noch ${Math.ceil(min-x)} s`:'Fertig tippen';
+  const b=$('lstop');if(b){b.hidden=false;b.disabled=x<min}};
+ upd();timer=setInterval(upd,250)}
+function stopListen(){const x=elapsed(),min=lmin();if(x<min){toast(`Bitte noch ${Math.ceil(min-x)} Sekunden zuhören oder „Überspringen“ wählen.`);return false}
+ clearInterval(timer);cur.listen_end=isoLocal();cur.listen_sec=Math.round(x);saveDraft();render();return true}
+
+function newSurvey(){cur={id:uid(),app:APP,study:CONFIG.study,t_open:isoLocal(),point:POINT?POINT.id:null,phase:PHASE,listen_min:CONFIG.minListen,opt_who5:CONFIG.who5,opt_ssid:CONFIG.ssid,prev:ls.get(K.count,0)|0};step=0;saveDraft()}
+const saveDraft=()=>ls.set(K.draft,{cur,step});
+
+async function next(){const ss=steps(),st=ss[step];if(st.k==='listen'&&cur.listen_start&&!cur.listen_end&&!stopListen())return;const miss=missing(st);
+ if(st.k==='consent'){if(!cur.consent)return;cur.t_start=isoLocal()}
+ else if(miss.length){const a=await ask(`${miss.length===1?'Eine Frage ist':miss.length+' Fragen sind'} auf dieser Seite noch offen. Alle Fragen sind freiwillig.`,[['Ergänzen','fix','pri'],['Ohne Antwort weiter','skip']]);
+  if(a==='fix'){document.querySelectorAll('.miss').forEach(e=>e.classList.remove('miss'));for(const id of miss)$('q_'+id)?.classList.add('miss');$('q_'+miss[0])?.scrollIntoView({behavior:'smooth',block:'center'});return}
+  cur.skipped=[...new Set([...(cur.skipped||[]),...miss])]}
+ if(st.k==='person')finish('complete');
+ step++;saveDraft();render();scrollTo(0,0)}
+function finish(status){cur.status=status;cur.t_end=isoLocal();if(!POINT&&cur.point==='andere')cur.point_name=cur.point_other||'';else cur.point_name=pointName();delete cur.listen_t0;derive(cur);submit(JSON.parse(JSON.stringify(cur)))}
+
+/* ================================================================
+   Ereignisse
+   ================================================================ */
+$('hdrBtn').onclick=async()=>{const a=await ask(cur.consent?'Befragung abbrechen? Was soll mit Ihren bisherigen Antworten geschehen?':'Befragung abbrechen?',cur.consent?[['Bisherige Antworten absenden','keep','pri'],['Verwerfen','drop'],['Weiter ausfüllen','no']]:[['Abbrechen','drop','pri'],['Weiter ausfüllen','no']]);
+ if(a==='no')return;if(a==='keep'){finish('partial');step=steps().length-1;saveDraft();render();return}ls.del(K.draft);newSurvey();render();scrollTo(0,0)};
+$('next').onclick=next;
+$('back').onclick=()=>{if(step>0){step--;saveDraft();render();scrollTo(0,0)}};
+app.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.q){const q=b.dataset.q,y=scrollY;if(b.dataset.m!=null){const s=new Set(cur[q]||[]),m=b.dataset.m;s.has(m)?s.delete(m):s.add(m);cur[q]=[...s]}else{const v=b.dataset.v;cur[q]=/^-?\d+$/.test(v)?+v:v}
+  if(q==='burden'&&!(cur.burden>0))delete cur.burden_areas;if(q==='point'&&cur.point!=='andere')delete cur.point_other;saveDraft();render();scrollTo(0,y);return}
+ const id=b.id;
+ if(id==='ring'&&!cur.listen_end){if(!cur.listen_start){cur.listen_start=isoLocal();cur.listen_t0=Date.now();saveDraft();render()}else stopListen()}
+ else if(id==='lstop')stopListen();
+ else if(id==='skip'){cur.listen_skip=true;if(cur.listen_start&&!cur.listen_end){cur.listen_end=isoLocal();cur.listen_sec=Math.round(elapsed())}saveDraft();next()}
+ else if(id==='resend')flush();
+ else if(id==='restart'){ls.del(K.draft);newSurvey();render();scrollTo(0,0)}});
+app.addEventListener('input',e=>{const t=e.target;if(t.dataset.t){cur[t.dataset.t]=t.value;saveDraft()}});
+app.addEventListener('change',e=>{const t=e.target;if(t.id==='consent'){cur.consent=t.checked;saveDraft();renderHeader()}});
+
+/* Start: unterbrochene Befragung fortsetzen (z. B. nach Neuladen), sonst neu beginnen */
+const d=ls.get(K.draft,null);
+const fresh=d&&d.cur&&d.cur.app===APP&&!d.cur.status&&(!POINT||d.cur.point===POINT.id)&&Date.now()-Date.parse(d.cur.t_open)<3*3600e3;
+if(fresh){cur=d.cur;step=Math.min(d.step|0,steps().length-1)}else{ls.del(K.draft);newSurvey()}
+render();flush();
+}
+</script>
+</body>
+</html>
