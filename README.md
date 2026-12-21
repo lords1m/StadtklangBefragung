@@ -37,10 +37,10 @@ Die Admin-Seite ist öffentlich erreichbar, enthält aber keine Daten. Antworten
 ## 2. Flow anlegen
 
 1. Power Automate → **Erstellen → Automatisierter Cloud-Flow** → Auslöser überspringen, dann Auslöser suchen.
-2. Auslöser **„Beim Empfang einer HTTP-Anforderung“** (englisch „When a HTTP request is received“, Connector „Request“). Nicht den Connector „HTTP“ nehmen.
+2. Auslöser **„Wenn eine HTTP-Anforderung empfangen wird“** (englisch „When an HTTP request is received“; nach „HTTP-Anforderung“ bzw. „HTTP request“ suchen). Nicht die Aktion „HTTP“ nehmen, die ruft selbst Adressen auf.
    - **Wer kann den Flow auslösen?** → **Jeder**
    - JSON-Schema leer lassen.
-3. Aktion **„Verfassen“** (Compose) hinzufügen und in **Daten** umbenennen. Eingabe als Ausdruck:
+3. Aktion **„Verfassen“** (Compose, unter „Datenvorgang“) hinzufügen und **zuerst** in **Daten** umbenennen, weil sich die Ausdrücke unten auf diesen Namen beziehen. Eingabe als Ausdruck (fx):
    ```
    json(triggerFormDataValue('payload'))
    ```
