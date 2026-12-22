@@ -88,8 +88,8 @@ a{color:var(--brand)}
  <p class="stat" style="margin:-4px 0 10px">Kürzel nur aus Kleinbuchstaben, Ziffern und Bindestrich; es steht im QR-Link (<code>?ort=mp1</code>). Kürzel nach Beginn der Erhebung nicht mehr ändern.</p>
  <div class="pts" id="pts"></div>
  <div class="btns"><button class="btn sm" id="addPt">Messpunkt hinzufügen</button></div>
- <h3>Speicherung (Power Automate → Excel)</h3>
- <label class="f">HTTP-Adresse des Flows<input id="c_flowUrl" inputmode="url" placeholder="https://…" autocomplete="off" spellcheck="false"><small>Im Flow beim Auslöser „Wenn eine HTTP-Anforderung empfangen wird“ nach dem Speichern kopieren. Wer die Adresse kennt, kann Zeilen anlegen, aber nichts lesen.</small></label>
+ <h3>Speicherung (Google-Tabelle oder Excel)</h3>
+ <label class="f">Empfängeradresse<input id="c_flowUrl" inputmode="url" placeholder="https://…" autocomplete="off" spellcheck="false"><small>Google Apps Script: die Web-App-URL, die auf <code>/exec</code> endet. Power Automate: die HTTP-URL des Auslösers. Wer die Adresse kennt, kann Zeilen anlegen, aber nichts lesen.</small></label>
  <div class="btns"><button class="btn sm" id="testSend">Testeintrag senden</button><span class="stat" id="testState" style="margin:0"></span></div>
  <p class="stat" id="cfgCheck"></p>
  <h3>config.js</h3>
@@ -128,7 +128,7 @@ a{color:var(--brand)}
 </section>
 
 <section id="daten"><h2>Daten laden</h2>
- <p class="lead">Die Excel-Datei mit den Antworten aus OneDrive oder SharePoint herunterladen und hier auswählen. Auch CSV- und JSON-Dateien dieser Seite gehen. Die Daten bleiben in diesem Browserfenster und werden beim Neuladen verworfen.</p>
+ <p class="lead">Die Tabelle mit den Antworten als Excel-Datei herunterladen (Google Tabellen: Datei → Herunterladen → Microsoft Excel) und hier auswählen. Auch CSV- und JSON-Dateien dieser Seite gehen. Die Daten bleiben in diesem Browserfenster und werden beim Neuladen verworfen.</p>
  <div class="box"><input type="file" id="file" accept=".xlsx,.csv,.json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv,application/json" aria-label="Datei mit Antworten wählen">
   <div class="btns"><button class="btn" id="demo">Beispieldaten ansehen</button></div>
   <p class="stat" id="loadState">Noch keine Daten geladen.</p></div>
@@ -183,10 +183,12 @@ function readForm(){for(const k of F)cfg[k]=$('c_'+k).value.trim();cfg.minListen
 function problems(){const p=[],ids=new Set();cfg.points.forEach((x,i)=>{if(!/^[a-z0-9-]{1,30}$/.test(x.id))p.push(`Messpunkt ${i+1}: Kürzel nur a–z, 0–9 und Bindestrich.`);if(ids.has(x.id))p.push(`Kürzel „${x.id}“ ist doppelt.`);ids.add(x.id);if(!x.name)p.push(`Messpunkt ${i+1}: Name fehlt.`)});
  if(!cfg.points.length)p.push('Mindestens ein Messpunkt wird gebraucht.');
  if(cfg.privacyUrl&&!/^https:\/\//.test(cfg.privacyUrl))p.push('Datenschutz-Link muss mit https:// beginnen.');
- if(cfg.flowUrl&&!/^https:\/\/\S+$/.test(cfg.flowUrl))p.push('Die Flow-Adresse muss mit https:// beginnen.');
+ if(cfg.flowUrl&&!/^https:\/\/\S+$/.test(cfg.flowUrl))p.push('Die Empfängeradresse muss mit https:// beginnen.');
+ if(isGas(cfg.flowUrl)&&!/\/exec$/.test(cfg.flowUrl))p.push('Die Apps-Script-Adresse muss auf /exec enden (nicht /dev oder /edit).');
  return p}
+function isGas(u){return/^https:\/\/script\.google\.com\//.test(u||'')}
 function cfgText(){const o={...cfg};delete o.supabaseUrl;delete o.supabaseKey;delete o.table;return'// Konfiguration der Soundscape-Befragung.\n// Am einfachsten mit admin.html bearbeiten und hier einfügen.\nwindow.SSQ_CONFIG = '+JSON.stringify(o,null,2)+';\n'}
-function update(){readForm();const p=problems();$('cfgCheck').innerHTML=p.length?p.map(x=>`<span class="err">${esc(x)}</span>`).join('<br>'):(cfg.flowUrl?(/sig=/.test(cfg.flowUrl)?'Konfiguration vollständig.':'Konfiguration vollständig. Hinweis: Die Flow-Adresse enthält keine Signatur (sig=). Ist beim Auslöser „Jeder“ eingestellt?'):'Ohne Flow-Adresse läuft die Befragung im Testmodus und überträgt nichts.');
+function update(){readForm();const p=problems();$('cfgCheck').innerHTML=p.length?p.map(x=>`<span class="err">${esc(x)}</span>`).join('<br>'):(cfg.flowUrl?(isGas(cfg.flowUrl)||/sig=/.test(cfg.flowUrl)?'Konfiguration vollständig.':'Konfiguration vollständig. Hinweis: Die Flow-Adresse enthält keine Signatur (sig=). Ist beim Auslöser „Jeder“ eingestellt?'):'Ohne Empfängeradresse läuft die Befragung im Testmodus und überträgt nichts.');
  $('cfgOut').textContent=cfgText();$('cfgCopy').disabled=$('cfgDl').disabled=p.length>0;renderQR()}
 async function loadCfg(){try{const r=await fetch('config.js',{cache:'no-store'});if(!r.ok)throw 0;const t=await r.text(),j=JSON.parse(t.slice(t.indexOf('{'),t.lastIndexOf('}')+1));cfg={...JSON.parse(JSON.stringify(DEF)),...j};cfg.points=Array.isArray(j.points)?j.points.map(p=>({id:String(p.id||''),name:String(p.name||'')})):DEF.points;$('cfgState').textContent='Aktuelle config.js geladen.'}
  catch(e){$('cfgState').textContent='config.js konnte nicht geladen werden (z. B. lokal geöffnet). Es werden Standardwerte gezeigt.'}fillForm()}
@@ -249,11 +251,12 @@ async function readXlsx(buf){const u8=new Uint8Array(buf),dv=new DataView(buf),t
   return rows.slice(1).map(r=>r[j]).filter(Boolean).map(t=>{try{return JSON.parse(t)}catch(e){return null}}).filter(Boolean)}
  throw new Error('Keine Tabelle mit einer Spalte „json“ gefunden.')}
 
-/* Testeintrag an den Flow */
-async function testSend(){const st=$('testState');readForm();if(!/^https:\/\/\S+$/.test(cfg.flowUrl)){st.textContent='Zuerst die Flow-Adresse eintragen.';return}
+/* Testeintrag an den Empfänger */
+async function testSend(){const st=$('testState');readForm();if(!/^https:\/\/\S+$/.test(cfg.flowUrl)){st.textContent='Zuerst die Empfängeradresse eintragen.';return}
  const r={id:'test-'+Date.now().toString(36),app:'ssq-web-1',status:'test',study:cfg.study,point:cfg.points[0]?.id||'test',point_name:'Testeintrag',phase:cfg.phase,consent:true,t_end:new Date().toISOString(),iso_pleasant:0,iso_eventful:0,wb_index:50,wb_cat:'neutral',listen_sec:30};
- try{await fetch(cfg.flowUrl,{method:'POST',mode:'no-cors',body:new URLSearchParams({payload:JSON.stringify(r)})});st.textContent='Gesendet. In der Excel-Datei sollte in etwa einer Minute eine Zeile mit status „test“ erscheinen.'}
- catch(err){st.textContent='Senden fehlgeschlagen. Internetverbindung und Adresse prüfen.'}}
+ const gas=isGas(cfg.flowUrl);st.textContent='Wird gesendet …';
+ try{const x=await fetch(cfg.flowUrl,{method:'POST',mode:gas?'cors':'no-cors',body:new URLSearchParams({payload:JSON.stringify(r)})});if(gas&&!(await x.json()).ok)throw 0;st.textContent=gas?'Gespeichert. In der Google-Tabelle steht jetzt eine Zeile mit status „test“.':'Gesendet. In der Excel-Datei sollte in etwa einer Minute eine Zeile mit status „test“ erscheinen.'}
+ catch(err){st.textContent='Senden fehlgeschlagen. Internetverbindung und Adresse prüfen.'+(gas?' Bei der Bereitstellung muss als Zugriff „Jeder“ eingestellt sein.':'')}}
 
 /* Beispieldaten */
 function sampleData(){let s=7;const rnd=()=>(s=(s*16807)%2147483647)/2147483647,pick=(a,b)=>Math.max(a,Math.min(b,Math.round(a+(b-a)*rnd()))),cl=v=>Math.max(-1,Math.min(1,+v.toFixed(2)));
@@ -266,7 +269,7 @@ function sampleData(){let s=7;const rnd=()=>(s=(s*16807)%2147483647)/2147483647,
 /* ================= Auswertung ================= */
 function pearson(x,y){const n=x.length;if(n<3)return null;const mx=mean(x),my=mean(y);let a=0,b=0,c=0;for(let i=0;i<n;i++){a+=(x[i]-mx)*(y[i]-my);b+=(x[i]-mx)**2;c+=(y[i]-my)**2}return b&&c?a/Math.sqrt(b*c):null}
 function renderStats(){const el=$('stats');const all=sample?sampleData():data;
- if(!all.length){el.innerHTML='<section><h2>Auswertung</h2><p class="lead">Noch keine Daten. Oben die Excel-Datei laden oder Beispieldaten ansehen.</p></section>';return}
+ if(!all.length){el.innerHTML='<section><h2>Auswertung</h2><p class="lead">Noch keine Daten. Oben eine Datei laden oder Beispieldaten ansehen.</p></section>';return}
  const points=[...new Set(all.map(r=>r._pt))].sort(),phases=[...new Set(all.map(r=>r._ph).filter(Boolean))],rows=all.filter(r=>(!filter||r._pt===filter)&&(!pfilter||r._ph===pfilter)),valid=rows.filter(r=>r.iso_pleasant!=null);
  const both=valid.filter(r=>r.wb_index!=null),rr=pearson(both.map(r=>r.wb_index),both.map(r=>r.iso_pleasant));
  const groups=['gut','neutral','schlecht'].map(g=>{const s=valid.filter(r=>r.wb_cat===g);return{g,n:s.length,p:mean(s.map(r=>r.iso_pleasant)),e:mean(s.map(r=>r.iso_eventful))}});

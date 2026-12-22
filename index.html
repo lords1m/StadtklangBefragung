@@ -141,7 +141,7 @@ const CONFIG=Object.assign({
   who5:true,                                       // WHO-5-Wohlbefinden (letzte zwei Wochen) abfragen
   ssid:true,                                       // SSID-Zusatzfragen (Lautstärke, Wiederbesuch)
   paqMode:'slider',                                // 'slider' = vier Schieberegler mit Gegensatzpaaren; 'iso' = acht Einzelskalen nach DIN ISO/TS 12913-2, Verfahren A
-  flowUrl:''                                       // HTTP-Adresse des Power-Automate-Flows (schreibt in die Excel-Datei)
+  flowUrl:''                                       // Empfängeradresse: Google Apps Script (…/exec) oder Power-Automate-Flow
 },window.SSQ_CONFIG||{});
 CONFIG.minListen=Math.max(5,Math.min(600,+CONFIG.minListen||30));
 CONFIG.points=Array.isArray(CONFIG.points)?CONFIG.points.filter(p=>p&&p.id):[];
@@ -229,12 +229,15 @@ function wb(r){const p=[],ok=x=>x!=null&&x>=0;if(ok(r.mood))p.push([(r.mood-1)/6
 function derive(r){const i=iso(r),w=wb(r),wv=WHO.map(([k])=>r[k]);r.iso_pleasant=i?+i.p.toFixed(4):null;r.iso_eventful=i?+i.e.toFixed(4):null;r.wb_index=w;r.wb_cat=w==null?'':w>=CUT.good?'gut':w<CUT.bad?'schlecht':'neutral';r.who5_pct=wv.every(x=>x!=null&&x>=0)?wv.reduce((a,b)=>a+b,0)*4:null;return r}
 
 /* ================================================================
-   Übertragung an Power Automate (schreibt eine Zeile in die Excel-Tabelle)
+   Übertragung an Google Apps Script oder Power Automate (eine Tabellenzeile je Antwort)
    mit Offline-Warteschlange. Gesendet wird als einfaches Formular (Feld
    „payload“ mit dem JSON-Text), damit der Browser keine Vorabanfrage stellt.
    ================================================================ */
 let sendState='idle',flushing=false;
-async function send(r){await fetch(CONFIG.flowUrl,{method:'POST',mode:'no-cors',keepalive:true,body:new URLSearchParams({payload:JSON.stringify(r)})})}
+// Apps Script bestätigt das Schreiben mit {ok:true}; die Antwort eines Flows ist nicht lesbar.
+const GAS=/^https:\/\/script\.google\.com\//.test(CONFIG.flowUrl||'');
+async function send(r){const x=await fetch(CONFIG.flowUrl,{method:'POST',mode:GAS?'cors':'no-cors',keepalive:true,body:new URLSearchParams({payload:JSON.stringify(r)})});
+ if(GAS&&!(await x.json()).ok)throw new Error('nicht gespeichert')}
 async function flush(){if(flushing||!LIVE)return;flushing=true;sendState='sending';showSend();
  try{let q=ls.get(K.queue,[]);while(q.length){await send(q[0]);q=ls.get(K.queue,[]).slice(1);ls.set(K.queue,q)}sendState='sent'}catch(e){sendState='error'}finally{flushing=false;showSend()}}
 function submit(r){const q=ls.get(K.queue,[]).filter(x=>x.id!==r.id);q.push(r);ls.set(K.queue,q);ls.set(K.count,(ls.get(K.count,0)|0)+1);flush()}
