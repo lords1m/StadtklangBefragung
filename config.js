@@ -13,5 +13,8 @@ window.SSQ_CONFIG = {
   "who5": true,
   "ssid": true,
   "paqMode": "slider",
+  "level": true,
+  "offsetIos": null,
+  "offsetAndroid": null,
   "flowUrl": ""
 };

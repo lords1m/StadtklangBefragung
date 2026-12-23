@@ -41,6 +41,7 @@ SLIDERS = {
     "bp_eventful_uneventful": ("PAQ3", "PAQ7"),
     "bp_chaotic_calm": ("PAQ4", "PAQ8"),
 }
+PEGEL = {"lvl_laeq": "LAeq", "lvl_lceq": "LCeq", "lvl_laf5": "LAF5", "lvl_laf95": "LAF95"}
 VARIANTE = {"skalen": "Acht Einzelskalen", "regler": "Vier Schieberegler (je zwei Skalen)"}
 PHASEN = {"bestand": "Bestand", "vorher": "Vorher", "nachher": "Nachher"}
 XY = ["ISOPleasant", "ISOEventful"]
@@ -70,7 +71,7 @@ def lies_excel(pfad):
 def bereite_vor(saetze):
     """Ohne Testeinträge und doppelte ids; Regler werden zu je zwei Einzelskalen."""
     df = pd.DataFrame(saetze)
-    for c in ["id", "status", "point", "point_name", "phase", *PAQ_MAP, *SLIDERS]:
+    for c in ["lvl_status", "lvl_laeq", "lvl_lceq", "lvl_laf5", "lvl_laf95", "id", "status", "point", "point_name", "phase", *PAQ_MAP, *SLIDERS]:
         if c not in df:
             df[c] = np.nan
     df = df[df["status"] != "test"]
@@ -88,6 +89,9 @@ def bereite_vor(saetze):
     nutzt_regler = regler.notna().all(axis=1) | (skalen.isna().all(axis=1) & regler.notna().any(axis=1))
     df[PAQS] = skalen.astype(float).where(~nutzt_regler, abgeleitet)
     df["paq_quelle"] = np.where(nutzt_regler, "regler", "skalen")
+    # Smartphone-Pegel: nur gültige Messungen, orientierende Schätzwerte
+    for alt, neu in PEGEL.items():
+        df[neu] = pd.to_numeric(df[alt], errors="coerce").where(df["lvl_status"] == "ok")
     return df
 
 
@@ -112,9 +116,11 @@ def kennwerte(df):
             "Anteil_ruhig": ((p > 0) & (e < 0)).mean(),
             "Anteil_chaotisch": ((p < 0) & (e > 0)).mean(),
             "Anteil_eintoenig": ((p < 0) & (e < 0)).mean(),
+            "n_Pegel": g["LAeq"].notna().sum(),
+            **{f"{k}_Median_geschaetzt": g[k].dropna().median() if g[k].notna().any() else np.nan for k in PEGEL.values()},
         })
     rang = {p: i for i, p in enumerate(PHASEN.values())}
-    k = df.groupby(["Ort", "Phase"])[XY].apply(f).reset_index()
+    k = df.groupby(["Ort", "Phase"])[XY + list(PEGEL.values())].apply(f).reset_index()
     return k.sort_values(["Ort", "Phase"], key=lambda s: s.map(rang).fillna(9) if s.name == "Phase" else s,
                          ignore_index=True)
 

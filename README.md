@@ -22,6 +22,7 @@ Die Admin-Seite ist öffentlich erreichbar, enthält aber keine Daten. Antworten
 | `admin.html` | Konfiguration, Testeintrag, QR-Codes, Auswertung der Excel-Datei |
 | `vorlage-antworten.xlsx` | Leere Excel-Datei mit der Tabelle `Antworten` |
 | `qrcode.js` | QR-Code-Erzeugung für `admin.html` (qrcode-generator 1.4.4, Kazuhiko Arase, MIT-Lizenz) |
+| `pegel.js`, `pegel-worklet.js` | Vereinfachte Pegelmessung mit dem Smartphone-Mikrofon |
 | `auswertung_soundscapy.py` | Auswertung mit soundscapy; läuft automatisch in `admin.html` und wahlweise am PC |
 | `soundscapy-worker.js` | Startet Python und soundscapy im Browser (Pyodide 0.29.3) |
 | `vendor/` | Python-Pakete in fester Version (soundscapy 0.8.5 und Abhängigkeiten), unverändert von PyPI |
@@ -112,6 +113,25 @@ Die App sendet jede Antwort als einfaches Formular (Feld `payload` mit dem JSON-
 
 Weil die App den Erfolg nicht prüfen kann: nach dem Einrichten und gelegentlich während der Erhebung in der Excel-Datei nachsehen, ob Zeilen ankommen, und im Flow-Verlauf auf fehlgeschlagene Läufe achten.
 
+## Vereinfachte Pegelmessung
+
+Beim Hinhören misst das Smartphone den Schallpegel, wenn die Person das Mikrofon erlaubt. Währenddessen kann sie die Hörbeschreibung schreiben. Ohne Erlaubnis läuft die Befragung normal weiter.
+
+- **Kennwerte:** LAeq, LCeq, LAF5 und LAF95. Audiodaten werden weder gespeichert noch übertragen.
+- **Tippen:** 0,2 s vor bis 0,5 s nach jeder Eingabe oder Berührung zählen nicht mit, ebenso die erste Sekunde und die letzte halbe Sekunde. Mindestens 10 s ohne Tippen sind nötig. Deshalb bittet die App, zuerst kurz nur zuzuhören; gesperrt ist das Textfeld nicht. `lvl_laeq_all` enthält zum Vergleich auch die Tippzeiten.
+- **Keine Anzeige für Teilnehmende:** Ein sichtbarer Dezibelwert könnte die folgenden Bewertungen beeinflussen.
+- **Genauigkeit:** Mikrofone, Hüllen und Browser unterscheiden sich stark. Unkalibriert gilt ein angenommener Wert von 112 dB bei Vollaussteuerung. In `admin.html` unter **Pegel kalibrieren** lässt sich je System (iPhone, Android) ein Kalibrierwert bestimmen. Er gleicht nur den mittleren Fehler aus, nicht die Unterschiede zwischen Geräten.
+- **Nachträglich korrigieren:** neuer Pegel = Pegel − `lvl_offset` + neuer Kalibrierwert.
+- **Einordnung im Bericht:** „in Anlehnung an ISO 12913, Pegel mit Smartphones geschätzt“. Die Messung ersetzt keinen Schallpegelmesser und keine binaurale Aufnahme. Die Lautheit wird getrennt erhoben.
+
+| `lvl_status` | Bedeutung |
+| --- | --- |
+| `ok` | gültig, geht in die Auswertung ein |
+| `ohne`, `abgelehnt` | Person hat ohne Mikrofon hingehört oder den Zugriff abgelehnt |
+| `aus`, `nicht_verfuegbar` | in der Konfiguration abgeschaltet oder vom Gerät nicht unterstützt |
+| `zu_viel_getippt`, `zu_kurz` | zu wenig Messzeit ohne Tippen |
+| `unterbrochen`, `stumm`, `uebersteuert` | Messung gestört, kein Signal oder zu laut für das Mikrofon |
+
 ## Akustische Messung parallel zur Befragung
 
 ISO/TS 12913-2 verlangt zu jeder Bewertung eine kalibrierte Messung, möglichst binaural. Da Teilnehmende zu beliebigen Zeiten kommen, braucht jeder Messpunkt eine **durchgehend laufende Aufnahme**: Binaural- oder Ambisonics-Rekorder oder eine Messstation mit Messmikrofon. Die App speichert `listen_start` und `listen_end` in Ortszeit mit UTC-Versatz. Damit lässt sich jedem Fragebogen der passende Ausschnitt der Aufnahme zuordnen. Die Uhr des Rekorders dazu vorher synchronisieren. Wetterdaten lassen sich nachträglich über den Zeitstempel ergänzen, z. B. vom DWD.
@@ -132,6 +152,9 @@ ISO/TS 12913-2 verlangt zu jeder Bewertung eine kalibrierte Messung, möglichst 
 | `mood`, `arousal`, `stress`, `fatigue`, `day`, `burden`, `burden_areas`, `anticip` | Befinden vor dem Fragebogen; `-1` = keine Angabe |
 | `who1` … `who5`, `who5_pct` | WHO-5 (0–5 je Item, Index 0–100) |
 | `listen_start`, `listen_end`, `listen_sec`, `listen_min`, `listen_desc`, `listen_skip` | Hinhören: Zeitstempel, Dauer, Mindestdauer, Hörbeschreibung |
+| `lvl_laeq`, `lvl_lceq`, `lvl_laf5`, `lvl_laf95` | geschätzte Pegel in dB, ohne Tippzeiten |
+| `lvl_laeq_all`, `lvl_sec`, `lvl_clean_sec` | LAeq mit Tippzeiten, Messdauer gesamt und ohne Tippen |
+| `lvl_status`, `lvl_offset`, `lvl_cal`, `lvl_os`, `lvl_dsp` | Gültigkeit, Kalibrierwert, kalibriert ja/nein, System, Sprachverarbeitung im Browser aktiv |
 | `src_*`, `overall`, `approp` | Geräuschquellen, Gesamturteil, Angemessenheit (1–5) |
 | `bp_eventful_uneventful`, `bp_pleasant_annoying`, `bp_vibrant_monotonous`, `bp_chaotic_calm` | Schieberegler (−1 … +1, positiv = erstgenannter Begriff) |
 | `paq_*` | Acht Einzelskalen (1–5), nur bei der Variante „Einzelskalen“ |

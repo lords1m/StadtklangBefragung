@@ -83,6 +83,15 @@ a{color:var(--brand)}
  <div class="grid2" style="margin-top:14px">
   <label class="chk"><input type="checkbox" id="c_who5"><span>WHO-5-Wohlbefinden abfragen (letzte zwei Wochen)</span></label>
   <label class="chk"><input type="checkbox" id="c_ssid"><span>SSID-Zusatzfragen (Lautstärke, Wiederbesuch)</span></label>
+  <label class="chk"><input type="checkbox" id="c_level"><span>Vereinfachte Pegelmessung beim Hinhören (Mikrofon, freiwillig)</span></label>
+ </div>
+ <h3>Pegel kalibrieren</h3>
+ <p class="stat" style="margin:-4px 0 10px">Ohne Kalibrierung sind die Pegel nur grobe Schätzwerte. Diese Seite auf einem Handy öffnen, das Handy neben einen Schallpegelmesser halten und bei gleichmäßigem Geräusch 30 Sekunden messen. Dann den LAeq des Pegelmessers eintragen. Am besten mehrere Geräte je System messen und den Mittelwert verwenden.</p>
+ <div class="btns"><button class="btn sm" id="calGo">30 Sekunden messen</button><span class="stat" id="calState" role="status" style="margin:0"></span></div>
+ <div class="grid2" style="margin-top:14px">
+  <label class="f">LAeq des Schallpegelmessers (dB)<input id="calRef" type="number" step="0.1" inputmode="decimal"><small id="calOut">Zuerst messen.</small></label>
+  <label class="f">Kalibrierwert iPhone (dB)<input id="c_offsetIos" type="number" step="0.1" inputmode="decimal" placeholder="unkalibriert"></label>
+  <label class="f">Kalibrierwert Android (dB)<input id="c_offsetAndroid" type="number" step="0.1" inputmode="decimal" placeholder="unkalibriert"></label>
  </div>
  <h3>Messpunkte</h3>
  <p class="stat" style="margin:-4px 0 10px">Kürzel nur aus Kleinbuchstaben, Ziffern und Bindestrich; es steht im QR-Link (<code>?ort=mp1</code>). Kürzel nach Beginn der Erhebung nicht mehr ändern.</p>
@@ -170,12 +179,14 @@ th{font-size:14px;color:var(--mut);font-weight:600}
 <div id="toast" hidden role="status" style="position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:15px;z-index:8;max-width:90vw"></div>
 
 <script src="qrcode.js"></script>
+<script src="pegel.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
 const num=(x,d=2)=>x==null||isNaN(x)?'–':x.toFixed(d).replace('.',',').replace(/^-0(,0+)?$/,'0$1');
+const median=a=>{if(!a.length)return null;const s=[...a].sort((x,y)=>x-y),m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2};
 const mean=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
 const today=()=>{const n=new Date();return`${n.getFullYear()}-${pad(n.getMonth()+1)}-${pad(n.getDate())}`};
 function toast(m){const t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,3200)}
@@ -183,12 +194,12 @@ function download(name,text,type){const a=document.createElement('a');a.href=URL
 async function copy(text,msg){try{await navigator.clipboard.writeText(text);toast(msg)}catch(e){toast('Kopieren nicht möglich.')}}
 
 /* ================= Konfiguration ================= */
-const DEF={study:'Soundscape-Studie',contact:'Name, Institution, E-Mail-Adresse',privacyUrl:'',points:[{id:'mp1',name:'Messpunkt 1'},{id:'mp2',name:'Messpunkt 2'}],phase:'bestand',minListen:30,who5:true,ssid:true,paqMode:'slider',flowUrl:''};
+const DEF={study:'Soundscape-Studie',contact:'Name, Institution, E-Mail-Adresse',privacyUrl:'',points:[{id:'mp1',name:'Messpunkt 1'},{id:'mp2',name:'Messpunkt 2'}],phase:'bestand',minListen:30,who5:true,ssid:true,paqMode:'slider',level:true,offsetIos:null,offsetAndroid:null,flowUrl:''};
 let cfg=JSON.parse(JSON.stringify(DEF));
-const F=['study','contact','privacyUrl','phase','minListen','paqMode','flowUrl'],B=['who5','ssid'];
+const F=['study','contact','privacyUrl','phase','minListen','paqMode','offsetIos','offsetAndroid','flowUrl'],B=['who5','ssid','level'];
 function fillForm(){for(const k of F)$('c_'+k).value=cfg[k]??'';for(const k of B)$('c_'+k).checked=!!cfg[k];renderPts();update()}
 function renderPts(){$('pts').innerHTML=cfg.points.map((p,i)=>`<div class="pt"><input data-pi="${i}" data-pk="id" value="${esc(p.id)}" aria-label="Kürzel" autocomplete="off" spellcheck="false"><input data-pi="${i}" data-pk="name" value="${esc(p.name)}" aria-label="Name" autocomplete="off"><button class="btn x" data-del="${i}" aria-label="Messpunkt ${i+1} entfernen" title="Entfernen">✕</button></div>`).join('')}
-function readForm(){for(const k of F)cfg[k]=$('c_'+k).value.trim();cfg.minListen=Math.max(5,Math.min(600,parseInt(cfg.minListen,10)||30));for(const k of B)cfg[k]=$('c_'+k).checked}
+function readForm(){for(const k of F)cfg[k]=$('c_'+k).value.trim();cfg.minListen=Math.max(5,Math.min(600,parseInt(cfg.minListen,10)||30));for(const k of['offsetIos','offsetAndroid']){const v=parseFloat(String(cfg[k]).replace(',','.'));cfg[k]=isFinite(v)?v:null}for(const k of B)cfg[k]=$('c_'+k).checked}
 function problems(){const p=[],ids=new Set();cfg.points.forEach((x,i)=>{if(!/^[a-z0-9-]{1,30}$/.test(x.id))p.push(`Messpunkt ${i+1}: Kürzel nur a–z, 0–9 und Bindestrich.`);if(ids.has(x.id))p.push(`Kürzel „${x.id}“ ist doppelt.`);ids.add(x.id);if(!x.name)p.push(`Messpunkt ${i+1}: Name fehlt.`)});
  if(!cfg.points.length)p.push('Mindestens ein Messpunkt wird gebraucht.');
  if(cfg.privacyUrl&&!/^https:\/\//.test(cfg.privacyUrl))p.push('Datenschutz-Link muss mit https:// beginnen.');
@@ -201,6 +212,16 @@ async function loadCfg(){try{const r=await fetch('config.js',{cache:'no-store'})
  catch(e){$('cfgState').textContent='config.js konnte nicht geladen werden (z. B. lokal geöffnet). Es werden Standardwerte gezeigt.'}fillForm()}
 const gh=(()=>{const m=location.hostname.match(/^([^.]+)\.github\.io$/);if(!m)return null;const repo=location.pathname.split('/').filter(Boolean)[0];return repo?`https://github.com/${m[1]}/${repo}/edit/main/config.js`:null})();
 if(gh){$('cfgGh').href=gh;$('cfgGh').hidden=false}
+
+/* ================= Pegel kalibrieren ================= */
+let calRaw=null;
+function calShow(){const v=parseFloat($('calRef').value);$('calOut').textContent=calRaw==null?'Zuerst messen.':isFinite(v)?`Kalibrierwert für dieses Gerät (${{ios:'iPhone',android:'Android',andere:'anderes System'}[Pegel.system()]}): ${(v-calRaw).toFixed(1).replace('.',',')} dB`:'Jetzt den Vergleichswert eintragen.'}
+$('calRef').addEventListener('input',calShow);
+$('calGo').addEventListener('click',async()=>{const b=$('calGo'),st=$('calState');b.disabled=true;calRaw=null;calShow();st.textContent='Bitte Mikrofon erlauben …';
+ try{const m=await Pegel.starte({});for(let i=30;i>0;i--){st.textContent=`Messung läuft, noch ${i} s. Handy nicht berühren.`;await new Promise(r=>setTimeout(r,1000))}
+  const e=m.stopp();if(e.lvl_status!=='ok')st.textContent=`Messung nicht brauchbar (${e.lvl_status}). Bitte wiederholen.`;else{calRaw=e.lvl_laeq-e.lvl_offset;st.textContent=`Fertig: ${num(calRaw,1)} dB re Vollaussteuerung.${e.lvl_dsp?' Achtung: Der Browser verändert das Mikrofonsignal; der Wert ist unsicher.':''}`}}
+ catch(e){st.textContent=e.status==='abgelehnt'?'Das Mikrofon ist nicht erlaubt.':'Dieses Gerät kann hier nicht messen.'}
+ b.disabled=false;calShow()});
 
 /* ================= QR-Codes ================= */
 const appUrl=()=>{try{return new URL('index.html',location.href).toString().replace(/index\.html$/,'')}catch(e){return''}};
@@ -269,7 +290,7 @@ function sampleData(){let s=7;const rnd=()=>(s=(s*16807)%2147483647)/2147483647,
  const pts=['Platz','Park','Straße'],desc=['Busse und Stimmen, ab und zu Tauben','Vögel, Wind in den Bäumen, entfernt Verkehr','Baustelle, LKW, sehr hektisch','Brunnen plätschert, Kinder spielen'];
  return Array.from({length:60},(_,i)=>{const pt=pts[i%3],mood=pick(1,7),phase=i<30?'vorher':'nachher',base=[...{'Platz':[.2,.4],'Park':[.6,-.4],'Straße':[-.5,.6]}[pt]],lift=(mood-4)*.12;if(i>=30&&pt==='Straße')base[0]+=.4;
   const P=base[0]+lift,E=base[1],n=()=>(rnd()-.5)*.5;
-  return derive({id:'demo'+i,point_name:pt,phase,mood,day:pick(1,5),stress:pick(1,5),burden:pick(0,3),anticip:pick(0,3),listen_sec:pick(30,95),listen_desc:i%4===0?desc[(i/4|0)%4]:'',overall:Math.max(1,Math.min(5,Math.round(3+2*P+n()))),
+  return derive({id:'demo'+i,point_name:pt,phase,mood,day:pick(1,5),stress:pick(1,5),burden:pick(0,3),anticip:pick(0,3),listen_sec:pick(30,95),lvl_status:'ok',lvl_cal:false,lvl_offset:112,lvl_laeq:+({Platz:62,Park:51,'Straße':70}[pt]+rnd()*8-4).toFixed(1),listen_desc:i%4===0?desc[(i/4|0)%4]:'',overall:Math.max(1,Math.min(5,Math.round(3+2*P+n()))),
    bp_pleasant_annoying:cl(P+n()),bp_eventful_uneventful:cl(E+n()),bp_vibrant_monotonous:cl((P+E)/1.5+n()),bp_chaotic_calm:cl((E-P)/1.5+n())})})}
 
 /* ================= soundscapy ================= */
@@ -297,6 +318,7 @@ function pearson(x,y){const n=x.length;if(n<3)return null;const mx=mean(x),my=me
 function renderStats(){const el=$('stats');const all=sample?sampleData():data;
  if(!all.length){el.innerHTML='<section><h2>Auswertung</h2><p class="lead">Noch keine Daten. Oben die Excel-Datei laden oder Beispieldaten ansehen.</p></section>';return}
  const points=[...new Set(all.map(r=>r._pt))].sort(),phases=[...new Set(all.map(r=>r._ph).filter(Boolean))],rows=all.filter(r=>(!filter||r._pt===filter)&&(!pfilter||r._ph===pfilter)),valid=rows.filter(r=>r.iso_pleasant!=null);
+ const lvl=p=>{const a=all.filter(r=>r._pt===p&&r.lvl_status==='ok'&&(!pfilter||r._ph===pfilter)).map(r=>r.lvl_laeq);return a.length?`${num(median(a),0)} dB (${a.length})`:'–'};
  const both=valid.filter(r=>r.wb_index!=null),rr=pearson(both.map(r=>r.wb_index),both.map(r=>r.iso_pleasant));
  const groups=['gut','neutral','schlecht'].map(g=>{const s=valid.filter(r=>r.wb_cat===g);return{g,n:s.length,p:mean(s.map(r=>r.iso_pleasant)),e:mean(s.map(r=>r.iso_eventful))}});
  const bar=(v,c)=>v==null?'<div class="tr"></div>':`<div class="tr"><i style="background:${c};${v>=0?`left:50%;width:${Math.min(50,v*50)}%`:`right:50%;width:${Math.min(50,-v*50)}%`}"></i></div>`;
@@ -310,8 +332,8 @@ function renderStats(){const el=$('stats');const all=sample?sampleData():data;
  <div><h2>Gruppenmittel</h2><h3>Ø ISOPleasant</h3><div class="bars">${groups.map(g=>`<div class="bar"><span>${g.g} (${g.n})</span>${bar(g.p,COL[g.g])}<em>${num(g.p)}</em></div>`).join('')}</div>
  <h3 style="margin-top:0">Ø ISOEventful</h3><div class="bars">${groups.map(g=>`<div class="bar"><span>${g.g} (${g.n})</span>${bar(g.e,COL[g.g])}<em>${num(g.e)}</em></div>`).join('')}</div>
  ${quotes.length?`<h3>Neueste Hörbeschreibungen</h3>${quotes.map(()=>`<p class="quote"></p>`).join('')}`:''}</div></section>
- <section><h2>Je Messpunkt</h2><table class="stack"><thead><tr><th>Messpunkt</th><th>n</th><th>Ø Pleasant</th><th>Ø Eventful</th><th>Ø Pleasant bei gutem Befinden</th><th>Ø Pleasant bei schlechtem Befinden</th></tr></thead><tbody>
- ${points.map(p=>{const s=all.filter(r=>r._pt===p&&r.iso_pleasant!=null&&(!pfilter||r._ph===pfilter)),g=c=>mean(s.filter(r=>r.wb_cat===c).map(r=>r.iso_pleasant));return`<tr><td>${esc(p)}</td><td>${s.length}</td><td>${num(mean(s.map(r=>r.iso_pleasant)))}</td><td>${num(mean(s.map(r=>r.iso_eventful)))}</td><td>${num(g('gut'))}</td><td>${num(g('schlecht'))}</td></tr>`}).join('')}</tbody></table></section>
+ <section><h2>Je Messpunkt</h2><table class="stack"><thead><tr><th>Messpunkt</th><th>n</th><th>Ø Pleasant</th><th>Ø Eventful</th><th>LAeq geschätzt (Median, n)</th><th>Ø Pleasant bei gutem Befinden</th><th>Ø Pleasant bei schlechtem Befinden</th></tr></thead><tbody>
+ ${points.map(p=>{const s=all.filter(r=>r._pt===p&&r.iso_pleasant!=null&&(!pfilter||r._ph===pfilter)),g=c=>mean(s.filter(r=>r.wb_cat===c).map(r=>r.iso_pleasant));return`<tr><td>${esc(p)}</td><td>${s.length}</td><td>${num(mean(s.map(r=>r.iso_pleasant)))}</td><td>${num(mean(s.map(r=>r.iso_eventful)))}</td><td>${lvl(p)}</td><td>${num(g('gut'))}</td><td>${num(g('schlecht'))}</td></tr>`}).join('')}</tbody></table>${all.some(r=>r.lvl_status==='ok')?`<p class="stat">Pegel stammen aus den Smartphones der Teilnehmenden und sind orientierende Schätzwerte.${all.some(r=>r.lvl_status==='ok'&&!r.lvl_cal)?' Mindestens ein Teil ist unkalibriert; Abweichungen von 10 dB und mehr sind möglich.':''}</p>`:''}</section>
  ${prepost(all)}
  <section><h2>Export</h2><p class="lead">Alle Antworten als flache Tabelle mit Rohwerten und berechneten Kennwerten, Semikolon-getrennt mit Dezimalkomma (öffnet direkt in Excel).</p>
  <div class="btns"><button class="btn pri" id="csv">CSV herunterladen</button><button class="btn" id="copyCsv">CSV kopieren</button></div>
@@ -336,7 +358,7 @@ function plot(svg,valid,groups){if(!svg.isConnected)return;const w=svg.clientWid
  s+=groups.filter(g=>g.n).map(g=>`<circle cx="${X(g.p)}" cy="${Y(g.e)}" r="11" fill="var(--bg)" fill-opacity=".6" stroke="${COL[g.g]}" stroke-width="4"/>`).join('');
  svg.innerHTML=s}
 
-const COLS=['id','created_at','app','status','t_open','t_start','t_end','study','point','point_name','phase','prev','consent','mood','arousal','stress','fatigue','day','burden','burden_areas','anticip',...WHO,'who5_pct','purpose','resident','freq','here','listen_min','listen_sec','listen_start','listen_end','listen_skip','listen_desc','src_traffic','src_other','src_human','src_natural',...BP,...PAQ.map(p=>'paq_'+p[0]),'paq_mode','overall','approp','loud','revisit','age','gender','hearing','noisesens','comment','skipped','wb_index','wb_cat','iso_pleasant','iso_eventful'];
+const COLS=['id','created_at','app','status','t_open','t_start','t_end','study','point','point_name','phase','prev','consent','mood','arousal','stress','fatigue','day','burden','burden_areas','anticip',...WHO,'who5_pct','purpose','resident','freq','here','listen_min','listen_sec','listen_start','listen_end','listen_skip','listen_desc','lvl_status','lvl_laeq','lvl_lceq','lvl_laf5','lvl_laf95','lvl_laeq_all','lvl_sec','lvl_clean_sec','lvl_offset','lvl_cal','lvl_os','lvl_dsp','src_traffic','src_other','src_human','src_natural',...BP,...PAQ.map(p=>'paq_'+p[0]),'paq_mode','overall','approp','loud','revisit','age','gender','hearing','noisesens','comment','skipped','wb_index','wb_cat','iso_pleasant','iso_eventful'];
 function csv(){const all=sample?sampleData():data,cell=v=>{if(v==null)return'';if(Array.isArray(v))v=v.join(' | ');if(typeof v==='number')return String(v).replace('.',',');if(typeof v==='boolean')return v?'1':'0';const t=String(v);return/[";\n\r]/.test(t)?'"'+t.replace(/"/g,'""')+'"':t};
  return'\ufeff'+COLS.join(';')+'\n'+all.map(r=>COLS.map(c=>cell(r[c])).join(';')).join('\n')}
 
