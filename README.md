@@ -75,6 +75,8 @@ Optional gegen Missbrauch: zwischen Schritt 3 und 4 eine **Bedingung** einfügen
 
 Die Mindest-Hördauer legt nur die Studienleitung fest; Teilnehmende können sie nicht ändern. Solange die Flow-Adresse fehlt, läuft die Befragung im **Testmodus** und überträgt nichts.
 
+**Persönliche Fragen abschalten:** Unter **Konfiguration → Persönliche Fragen** lassen sich drei Gruppen einzeln abschalten: Stimmung (`askMood`), Belastung (`askMind`) und Gehör (`askHearing`). Der Einwilligungstext passt sich an. Ohne Stimmung und Belastung gibt es keinen Befindlichkeitsindex, und die Auswertung blendet ihn aus. Ist nur eine der beiden Gruppen an, beruht der Index auf weniger Angaben und ist mit anderen Erhebungen nicht vergleichbar.
+
 **Fragebogen-Variante für den Eindruck der Geräuschumgebung:**
 
 - **Vier Schieberegler** (Standard): Gegensatzpaare ereignisreich–ereignisarm, angenehm–störend, lebendig–eintönig, chaotisch–ruhig. Gespeichert wird je Paar ein Wert von −1 bis +1, positiv in Richtung des erstgenannten Begriffs. ISOPleasant und ISOEventful werden mit derselben Projektion wie in ISO/TS 12913-3 berechnet. Das ist **keine wortgetreue Umsetzung von Verfahren A**, weil die Norm jedes der acht Attribute einzeln bewerten lässt. Vergleiche mit Studien nach Verfahren A sind deshalb nur eingeschränkt möglich.
@@ -153,7 +155,6 @@ Falls später doch parallel aufgenommen wird: zuerst den Einwilligungstext in `i
 | --- | --- |
 | `point`, `point_name`, `phase` | Messpunkt-Kürzel, Name und Erhebungsphase |
 | `mood`, `arousal`, `stress`, `fatigue`, `day`, `burden`, `burden_areas`, `anticip` | Befinden vor dem Fragebogen; `-1` = keine Angabe |
-| `who1` … `who5`, `who5_pct` | WHO-5 (0–5 je Item, Index 0–100) |
 | `listen_start`, `listen_end`, `listen_sec`, `listen_min`, `listen_desc`, `listen_skip` | Hinhören: Zeitstempel, Dauer, Mindestdauer, Hörbeschreibung |
 | `lvl_laeq`, `lvl_lceq`, `lvl_laf5`, `lvl_laf95` | geschätzte Pegel in dB, ohne Tippzeiten |
 | `lvl_laeq_all`, `lvl_sec`, `lvl_clean_sec` | LAeq mit Tippzeiten, Messdauer gesamt und ohne Tippen |

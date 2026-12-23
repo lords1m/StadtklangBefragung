@@ -81,6 +81,7 @@ section{margin:0 0 24px}
 label.f{display:grid;gap:6px;font-weight:600;font-size:15px}
 .f input,textarea{width:100%;min-height:46px;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);font-size:16px;font-weight:400}
 textarea{min-height:96px;resize:vertical}
+.why{margin:0 0 14px}.why b{display:block}
 .note{background:var(--soft);border-radius:12px;padding:12px 14px;font-size:15px}
 .warn{background:var(--acc);color:light-dark(#fff,#1a0b06);border-radius:12px;padding:10px 14px;font-weight:600;margin:0 0 16px}
 .btn{min-height:48px;padding:10px 18px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);font-weight:600}
@@ -141,7 +142,9 @@ const CONFIG=Object.assign({
   ],
   phase:'bestand',                                 // bestand | vorher | nachher (per Link überschreibbar: &phase=nachher)
   minListen:30,                                    // Mindest-Hördauer in Sekunden (fest, für Teilnehmende nicht änderbar)
-  who5:true,                                       // WHO-5-Wohlbefinden (letzte zwei Wochen) abfragen
+  askMood:true,                                    // Seite „Wie geht es Ihnen?“ (Stimmung, Stress, Müdigkeit)
+  askMind:true,                                    // Seite „Was Sie gerade beschäftigt“ (Belastung, Vorfreude)
+  askHearing:true,                                 // Fragen zu Hörbeeinträchtigung und Lärmempfindlichkeit
   ssid:true,                                       // SSID-Zusatzfragen (Lautstärke, Wiederbesuch)
   paqMode:'slider',                                // 'slider' = vier Schieberegler mit Gegensatzpaaren; 'iso' = acht Einzelskalen nach DIN ISO/TS 12913-2, Verfahren A
   level:true,                                      // vereinfachte Pegelmessung beim Hinhören (Mikrofon, freiwillig)
@@ -166,8 +169,6 @@ const BP=[['bp_eventful_uneventful','ereignisreich','ereignisarm'],['bp_pleasant
 const AGREE=[[5,'uneingeschränkt zu'],[4,'zu'],[3,'weder zu noch nicht zu'],[2,'nicht zu'],[1,'überhaupt nicht zu']];
 const SRC=[['src_traffic','Verkehrslärm','z. B. Autos, Busse, Züge, Flugzeuge'],['src_other','Sonstiger Lärm','z. B. Sirenen, Bauarbeiten, Industrie, Verladen von Gütern'],['src_human','Geräusche von Menschen','z. B. Konversation, Lachen, spielende Kinder, Schritte'],['src_natural','Naturgeräusche','z. B. singende Vögel, fließendes Wasser, Wind in der Vegetation']];
 const SRCS=[[1,'gar nicht'],[2,'ein wenig'],[3,'mäßig'],[4,'viel'],[5,'herrscht vollständig vor']];
-const WHO=[['who1','… war ich froh und guter Laune'],['who2','… habe ich mich ruhig und entspannt gefühlt'],['who3','… habe ich mich energisch und aktiv gefühlt'],['who4','… habe ich mich beim Aufwachen frisch und ausgeruht gefühlt'],['who5','… war mein Alltag voller Dinge, die mich interessieren']];
-const WHOS=[[5,'Die ganze Zeit'],[4,'Meistens'],[3,'Etwas mehr als die Hälfte der Zeit'],[2,'Etwas weniger als die Hälfte der Zeit'],[1,'Ab und zu'],[0,'Zu keinem Zeitpunkt']];
 const DEG=['überhaupt nicht','ein wenig','mäßig','ziemlich','sehr'].map((l,i)=>[i+1,l]);
 const NA=[-1,'Keine Angabe'];
 const W={mood:.35,day:.15,stress:.15,burden:.2,anticip:.15},CUT={good:60,bad:40};
@@ -175,25 +176,27 @@ const W={mood:.35,day:.15,stress:.15,burden:.2,anticip:.15},CUT={good:60,bad:40}
 const qs=new URLSearchParams(location.search);
 const POINT=CONFIG.points.find(p=>p.id.toLowerCase()===(qs.get('ort')||'').toLowerCase())||null;
 const PHASE=PHASES[(qs.get('phase')||'').toLowerCase()]?(qs.get('phase')||'').toLowerCase():CONFIG.phase;
+const MOOD=CONFIG.askMood!==false,MIND=CONFIG.askMind!==false,HEAR=CONFIG.askHearing!==false;
 const LEVEL=CONFIG.level!==false&&!!window.Pegel?.verfuegbar();
+// Wofür die Einwilligung ausdrücklich gilt (Angaben, die die Gesundheit berühren können)
+const GES=[MOOD||MIND?'zu meinem Befinden':'',HEAR?'zu meinem Gehör':''].filter(Boolean).join(' und ');
 const LIVE=/^https:\/\/\S+$/.test(CONFIG.flowUrl||'');
 
 const STEPS=[
  {k:'consent',t:'Willkommen'},
- {k:'where',t:'Wo sind Sie gerade?',when:()=>!POINT,qs:[
+ {k:'where',t:'Wo sind Sie gerade?',when:()=>!POINT,why:'Wir vergleichen, wie verschiedene Orte klingen und wirken. Dafür müssen wir wissen, zu welchem Ort Ihre Antworten gehören.',qs:[
   {id:'point',type:'col',text:'An welchem Ort nehmen Sie gerade teil?',opts:[...CONFIG.points.map(p=>[p.id,p.name]),['andere','An einem anderen Ort']]},
   {id:'point_other',type:'text',opt:true,when:r=>r.point==='andere',text:'Welcher Ort ist das?',short:true}]},
- {k:'mood',t:'Wie geht es Ihnen?',lead:'Bevor es um die Geräusche geht, möchten wir wissen, wie Sie sich gerade fühlen. Es gibt keine richtigen oder falschen Antworten.',qs:[
+ {k:'mood',t:'Wie geht es Ihnen?',when:()=>MOOD,why:'Dieselben Geräusche können je nach Stimmung, Stress und Müdigkeit unterschiedlich wirken. Mit Ihren Angaben können wir besser unterscheiden, was am Ort liegt und was an der Tagesform.',lead:'Es gibt keine richtigen oder falschen Antworten.',qs:[
   {id:'mood',type:'scale',n:7,text:'Wie geht es Ihnen gerade?',lo:'sehr schlecht',hi:'sehr gut'},
   {id:'arousal',type:'scale',n:7,text:'Wie aufgeweckt oder angespannt fühlen Sie sich gerade?',lo:'ruhig, schläfrig',hi:'aufgeregt, hellwach'},
   {id:'stress',type:'col',text:'Wie gestresst fühlen Sie sich im Moment?',opts:DEG},
   {id:'fatigue',type:'col',text:'Wie müde oder erschöpft sind Sie gerade?',opts:DEG}]},
- {k:'mind',t:'Was Sie gerade beschäftigt',lead:'Ihre Stimmung beeinflusst, wie Sie die Umgebung erleben. Jede Frage können Sie mit „Keine Angabe“ beantworten oder überspringen.',qs:[
+ {k:'mind',t:'Was Sie gerade beschäftigt',when:()=>MIND,why:'Auch Sorgen oder Vorfreude können beeinflussen, wie ein Ort auf Sie wirkt. Wir fragen nur grob danach. Einzelheiten brauchen wir nicht.',lead:'Sie können jede Frage mit „Keine Angabe“ beantworten oder überspringen.',qs:[
   {id:'day',type:'col',text:'Wie ist Ihr Tag bisher verlaufen?',opts:[[5,'Sehr gut'],[4,'Gut'],[3,'Teils, teils'],[2,'Schlecht'],[1,'Sehr schlecht'],NA]},
   {id:'burden',type:'col',text:'Gibt es zurzeit etwas, das Sie belastet oder Ihnen Sorgen macht?',opts:[[0,'Nein'],[1,'Ja, ein wenig'],[2,'Ja, deutlich'],[3,'Ja, stark'],NA]},
   {id:'burden_areas',type:'multi',opt:true,when:r=>r.burden>0,text:'Wenn Sie mögen: Aus welchem Bereich? (mehrere möglich)',opts:['Arbeit / Ausbildung','Familie / Partnerschaft','Gesundheit','Finanzen','Wohnen','Zeitdruck / Termine','Sonstiges','Möchte ich nicht sagen']},
   {id:'anticip',type:'col',text:'Gibt es etwas, worauf Sie sich heute oder in nächster Zeit freuen?',opts:[[0,'Nein'],[1,'Ja, ein wenig'],[2,'Ja, deutlich'],[3,'Ja, sehr'],NA]}]},
- {k:'who5',when:()=>CONFIG.who5,t:'Die letzten zwei Wochen',lead:'Bitte geben Sie bei jeder Aussage an, was am ehesten zutrifft. In den letzten zwei Wochen …',qs:WHO.map(([id,text])=>({id,type:'col',text,opts:WHOS}))},
  {k:'stay',t:'Ihr Aufenthalt hier',qs:[
   {id:'purpose',type:'col',text:'Was machen Sie gerade hier?',opts:[[1,'Ich gehe nur hindurch'],[2,'Ich halte mich hier auf (Pause, Erholung)'],[3,'Arbeit'],[4,'Einkaufen, Erledigungen'],[5,'Ich wohne hier'],[6,'Sonstiges']]},
   {id:'resident',type:'col',text:'Wohnen Sie in der näheren Umgebung (etwa 500 m)?',opts:[[1,'Ja'],[0,'Nein'],NA]},
@@ -211,8 +214,8 @@ const STEPS=[
  {k:'person',t:'Zu Ihrer Person',lead:'Fast geschafft. Diese Angaben brauchen wir, um die Stichprobe zu beschreiben.',qs:[
   {id:'age',type:'col',text:'Wie alt sind Sie?',opts:[[1,'18–24'],[2,'25–34'],[3,'35–44'],[4,'45–54'],[5,'55–64'],[6,'65–74'],[7,'75 oder älter'],NA]},
   {id:'gender',type:'col',text:'Welchem Geschlecht ordnen Sie sich zu?',opts:[[1,'Weiblich'],[2,'Männlich'],[3,'Divers'],NA]},
-  {id:'hearing',type:'col',text:'Haben Sie eine bekannte Hörbeeinträchtigung?',opts:[[0,'Nein'],[1,'Ja, leicht'],[2,'Ja, deutlich'],NA]},
-  {id:'noisesens',type:'col',text:'Wie lärmempfindlich sind Sie im Allgemeinen?',opts:[...DEG,NA]},
+  {id:'hearing',type:'col',when:()=>HEAR,text:'Haben Sie eine bekannte Hörbeeinträchtigung?',opts:[[0,'Nein'],[1,'Ja, leicht'],[2,'Ja, deutlich'],NA]},
+  {id:'noisesens',type:'col',when:()=>HEAR,text:'Wie lärmempfindlich sind Sie im Allgemeinen?',opts:[...DEG,NA]},
   {id:'comment',type:'text',opt:true,text:'Möchten Sie noch etwas zu den Geräuschen hier sagen? (freiwillig)'}]},
  {k:'end',t:'Vielen Dank!'}
 ];
@@ -234,7 +237,7 @@ function iso(r){if(BP.every(([k])=>typeof r[k]==='number')){const[eu,pa,vm,cc]=B
  const v=PAQ.map(([k])=>r['paq_'+k]);if(v.some(x=>!(x>=1)))return null;const[pl,ch,vi,un,ca,an,ev,mo]=v;return{p:((pl-an)+c45*(ca-ch)+c45*(vi-mo))/norm,e:((ev-un)+c45*(ch-ca)+c45*(vi-mo))/norm}}
 function wb(r){const p=[],ok=x=>x!=null&&x>=0;if(ok(r.mood))p.push([(r.mood-1)/6,W.mood]);if(r.day>=1)p.push([(r.day-1)/4,W.day]);if(r.stress>=1)p.push([1-(r.stress-1)/4,W.stress]);if(ok(r.burden))p.push([1-r.burden/3,W.burden]);if(ok(r.anticip))p.push([r.anticip/3,W.anticip]);
  const ws=p.reduce((a,[,w])=>a+w,0);return ws?Math.round(100*p.reduce((a,[v,w])=>a+v*w,0)/ws):null}
-function derive(r){const i=iso(r),w=wb(r),wv=WHO.map(([k])=>r[k]);r.iso_pleasant=i?+i.p.toFixed(4):null;r.iso_eventful=i?+i.e.toFixed(4):null;r.wb_index=w;r.wb_cat=w==null?'':w>=CUT.good?'gut':w<CUT.bad?'schlecht':'neutral';r.who5_pct=wv.every(x=>x!=null&&x>=0)?wv.reduce((a,b)=>a+b,0)*4:null;return r}
+function derive(r){const i=iso(r),w=wb(r);r.iso_pleasant=i?+i.p.toFixed(4):null;r.iso_eventful=i?+i.e.toFixed(4):null;r.wb_index=w;r.wb_cat=w==null?'':w>=CUT.good?'gut':w<CUT.bad?'schlecht':'neutral';return r}
 
 /* ================================================================
    Übertragung an Power Automate (schreibt eine Zeile in die Excel-Tabelle)
@@ -304,13 +307,13 @@ const fmtDur=m=>m>=60&&m%60===0?`${m/60} Minute${m>60?'n':''}`:`${m} Sekunden`;
 function renderStep(){const st=steps()[step];let h='';
  if(st.k==='consent'){
   h=`<section>${LIVE?'':'<p class="warn">Testmodus: Die Übertragung ist noch nicht eingerichtet.</p>'}
-  <p class="lead big">Wir untersuchen, wie Menschen die Geräusche an diesem Ort erleben${POINT?` (${esc(POINT.name)})`:''}. Die Befragung dauert etwa 5 bis 7 Minuten und findet direkt hier vor Ort statt.</p>
+  <p class="lead big">Wir untersuchen, wie Menschen die Geräusche an diesem Ort erleben${POINT?` (${esc(POINT.name)})`:''}. Die Befragung dauert etwa 5 Minuten und findet direkt hier vor Ort statt.</p>
+  <p class="note why"><b>Warum ist Ihre Antwort wichtig?</b> Messgeräte zeigen, wie laut es ist. Sie zeigen nicht, ob ein Ort angenehm oder störend klingt. Das können nur Menschen beurteilen, die gerade hier sind.</p>
   <ul class="info"><li>Die Teilnahme ist freiwillig. Alle Fragen sind optional: Sie können jede Frage unbeantwortet lassen und jederzeit abbrechen.</li>
-  <li>Wir fragen zuerst nach Ihrem Befinden, weil die Stimmung beeinflusst, wie man Geräusche wahrnimmt.</li>
-  <li>Wir erfassen weder Ihren Namen noch Kontaktdaten oder Ihren Standort per GPS. Gespeichert werden nur Ihre Antworten mit Datum und Uhrzeit und wie oft auf diesem Gerät schon teilgenommen wurde; ausgewertet werden sie nur für diese Studie.</li>
+  ${MOOD||MIND?'<li>Wir fragen zuerst nach Ihrem Befinden, weil die Stimmung beeinflussen kann, wie Geräusche wirken.</li>\n  ':''}  <li>Wir erfassen weder Ihren Namen noch Kontaktdaten oder Ihren Standort per GPS. Gespeichert werden nur Ihre Antworten mit Datum und Uhrzeit und wie oft auf diesem Gerät schon teilgenommen wurde; ausgewertet werden sie nur für diese Studie.</li>
   ${LEVEL?'<li>Während des Hinhörens misst Ihr Smartphone mit dem Mikrofon, wie laut es hier ist, wenn Sie das erlauben. Es wird kein Ton gespeichert oder übertragen, nur Pegelwerte in Dezibel und der Gerätetyp (iPhone oder Android).</li>':''}</ul>
   <p class="stat">Verantwortlich: ${esc(CONFIG.contact)}${CONFIG.privacyUrl&&/^https:\/\//.test(CONFIG.privacyUrl)?` · <a href="${esc(CONFIG.privacyUrl)}" target="_blank" rel="noopener">Datenschutzhinweise</a>`:''}</p>
-  <label class="chk"><input type="checkbox" id="consent"${cur.consent?' checked':''}><span>Ich bin mindestens 18 Jahre alt, habe die Informationen gelesen und bin einverstanden, dass meine Antworten, auch die zu meinem Befinden${LEVEL?', und die Pegelwerte':''} für diese Studie gespeichert und ausgewertet werden.</span></label></section>`}
+  <label class="chk"><input type="checkbox" id="consent"${cur.consent?' checked':''}><span>Ich bin mindestens 18 Jahre alt, habe die Informationen gelesen und bin einverstanden, dass meine Antworten${GES?`, auch die ${GES},`:''}${LEVEL?' und die Pegelwerte':''} für diese Studie gespeichert und ausgewertet werden.</span></label></section>`}
  else if(st.k==='listen'){const min=lmin(),done=!!cur.listen_end,run=!!cur.listen_start&&!done,wait=!!mess?.warten;
   h=`<section><p class="lead big">Bitte nehmen Sie Kopfhörer ab und hören Sie mindestens ${fmtDur(min)} lang bewusst auf die Geräusche um Sie herum. Bleiben Sie dabei stehen. Hören Sie zuerst nur zu. Danach können Sie aufschreiben, was Sie hören, während die Zeit weiterläuft. Tippen Sie auf „Fertig“, wenn Sie so weit sind.</p>
   ${LEVEL&&!done?`<p class="note" id="lvlNote" role="status">${wait?'Bitte erlauben Sie jetzt den Zugriff auf das Mikrofon.':run?(mess?.m?lvlText():'Sie hören ohne Pegelmessung zu.'):'Nach „Start“ fragt Ihr Handy nach dem Mikrofon. Es misst nur den Schallpegel und speichert keinen Ton. Halten Sie das Handy frei und verdecken Sie das Mikrofon unten nicht.'}</p>`:''}
@@ -321,7 +324,7 @@ function renderStep(){const st=steps()[step];let h='';
   h=`<section><div class="done">✓</div><p class="lead big">${cur.status==='partial'?'Sie haben die Befragung vorzeitig beendet. Ihre bisherigen Antworten helfen uns trotzdem.':'Ihre Antworten helfen uns, die Geräusche an diesem Ort besser zu verstehen.'}</p><p class="stat" id="sendState" role="status"></p>
   <div class="btns"><button class="btn pri" id="resend" hidden>Erneut senden</button></div>
   <p class="stat" style="margin-top:28px">Sie können das Fenster jetzt schließen. <button class="link" id="restart">Neue Befragung auf diesem Gerät starten</button></p></section>`}
- else h=`<section>${st.lead?`<p class="lead">${st.lead}</p>`:''}${st.qs.map(qHTML).join('')}</section>`;
+ else h=`<section>${st.why?`<p class="note why"><b>Warum fragen wir das?</b> ${st.why}</p>`:''}${st.lead?`<p class="lead">${st.lead}</p>`:''}${st.qs.map(qHTML).join('')}</section>`;
  app.innerHTML=h;if(st.k==='listen'&&cur.listen_start&&!cur.listen_end)tick();if(st.k==='end')showSend()}
 
 function tick(){clearInterval(timer);const min=lmin();
@@ -334,7 +337,7 @@ function tick(){clearInterval(timer);const min=lmin();
 function stopListen(){const x=elapsed(),min=lmin();if(x<min){toast(`Bitte noch ${Math.ceil(min-x)} Sekunden zuhören oder „Überspringen“ wählen.`);return false}
  clearInterval(timer);cur.listen_end=isoLocal();cur.listen_sec=Math.round(x);saveDraft();render();return true}
 
-function newSurvey(){cur={id:uid(),app:APP,study:CONFIG.study,t_open:isoLocal(),point:POINT?POINT.id:null,phase:PHASE,listen_min:CONFIG.minListen,opt_who5:CONFIG.who5,opt_ssid:CONFIG.ssid,paq_mode:CONFIG.paqMode,prev:ls.get(K.count,0)|0};step=0;saveDraft()}
+function newSurvey(){cur={id:uid(),app:APP,study:CONFIG.study,t_open:isoLocal(),point:POINT?POINT.id:null,phase:PHASE,listen_min:CONFIG.minListen,opt_mood:MOOD,opt_mind:MIND,opt_hearing:HEAR,opt_ssid:CONFIG.ssid,paq_mode:CONFIG.paqMode,prev:ls.get(K.count,0)|0};step=0;saveDraft()}
 const saveDraft=()=>ls.set(K.draft,{cur,step});
 
 async function next(){const ss=steps(),st=ss[step];if(st.k==='listen'&&cur.listen_start&&!cur.listen_end&&!stopListen())return;const miss=missing(st);

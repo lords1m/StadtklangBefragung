@@ -82,8 +82,15 @@ a{color:var(--brand)}
   <label class="f">Mindest-Hördauer (Sekunden)<input id="c_minListen" type="number" min="5" max="600" step="5" inputmode="numeric"><small>Teilnehmende können sie nicht ändern.</small></label>
   <label class="f">Eindruck der Geräuschumgebung<select id="c_paqMode"><option value="slider">Vier Schieberegler</option><option value="iso">Acht Einzelskalen (DIN)</option></select><small>Ein Regler zählt als zwei Einzelskalen. Nur die Einzelskalen folgen dem Fragebogen der DIN ISO/TS 12913-2.</small></label>
  </div>
- <div class="grid2" style="margin-top:14px">
-  <label class="chk"><input type="checkbox" id="c_who5"><span>WHO-5-Wohlbefinden abfragen (letzte zwei Wochen)</span></label>
+ <h3>Persönliche Fragen</h3>
+ <p class="stat" style="margin:-4px 0 10px">Diese Angaben können die Gesundheit berühren. Abgeschaltete Fragen erscheinen nicht, und der Einwilligungstext passt sich an. Während einer laufenden Erhebung nicht umstellen: Der Befindlichkeitsindex ist sonst nicht vergleichbar.</p>
+ <div class="grid2">
+  <label class="chk"><input type="checkbox" id="c_askMood"><span>Stimmung: Befinden, Anspannung, Stress, Müdigkeit</span></label>
+  <label class="chk"><input type="checkbox" id="c_askMind"><span>Belastung: Tagesverlauf, Sorgen, Vorfreude</span></label>
+  <label class="chk"><input type="checkbox" id="c_askHearing"><span>Gehör: Hörbeeinträchtigung, Lärmempfindlichkeit</span></label>
+ </div>
+ <h3>Weitere Teile der Befragung</h3>
+ <div class="grid2">
   <label class="chk"><input type="checkbox" id="c_ssid"><span>Zusatzfragen zu Lautstärke und Wiederkommen</span></label>
   <label class="chk"><input type="checkbox" id="c_level"><span>Vereinfachte Pegelmessung beim Hinhören (Mikrofon, freiwillig)</span></label>
  </div>
@@ -200,9 +207,9 @@ function download(name,text,type){const a=document.createElement('a');a.href=URL
 async function copy(text,msg){try{await navigator.clipboard.writeText(text);toast(msg)}catch(e){toast('Kopieren nicht möglich.')}}
 
 /* ================= Konfiguration ================= */
-const DEF={study:'Soundscape-Studie',contact:'Name, Institution, E-Mail-Adresse',privacyUrl:'',points:[{id:'mp1',name:'Messpunkt 1'},{id:'mp2',name:'Messpunkt 2'}],phase:'bestand',minListen:30,who5:true,ssid:true,paqMode:'slider',level:true,offsetIos:null,offsetAndroid:null,flowUrl:''};
+const DEF={study:'Soundscape-Studie',contact:'Name, Institution, E-Mail-Adresse',privacyUrl:'',points:[{id:'mp1',name:'Messpunkt 1'},{id:'mp2',name:'Messpunkt 2'}],phase:'bestand',minListen:30,askMood:true,askMind:true,askHearing:true,ssid:true,paqMode:'slider',level:true,offsetIos:null,offsetAndroid:null,flowUrl:''};
 let cfg=JSON.parse(JSON.stringify(DEF));
-const F=['study','contact','privacyUrl','phase','minListen','paqMode','offsetIos','offsetAndroid','flowUrl'],B=['who5','ssid','level'];
+const F=['study','contact','privacyUrl','phase','minListen','paqMode','offsetIos','offsetAndroid','flowUrl'],B=['askMood','askMind','askHearing','ssid','level'];
 function fillForm(){for(const k of F)$('c_'+k).value=cfg[k]??'';for(const k of B)$('c_'+k).checked=!!cfg[k];renderPts();update()}
 function renderPts(){$('pts').innerHTML=cfg.points.map((p,i)=>`<div class="pt"><input data-pi="${i}" data-pk="id" value="${esc(p.id)}" aria-label="Kürzel" autocomplete="off" spellcheck="false"><input data-pi="${i}" data-pk="name" value="${esc(p.name)}" aria-label="Name" autocomplete="off"><button class="btn x" data-del="${i}" aria-label="Messpunkt ${i+1} entfernen" title="Entfernen">✕</button></div>`).join('')}
 function readForm(){for(const k of F)cfg[k]=$('c_'+k).value.trim();cfg.minListen=Math.max(5,Math.min(600,parseInt(cfg.minListen,10)||30));for(const k of['offsetIos','offsetAndroid']){const v=parseFloat(String(cfg[k]).replace(',','.'));cfg[k]=isFinite(v)?v:null}for(const k of B)cfg[k]=$('c_'+k).checked}
@@ -211,7 +218,7 @@ function problems(){const p=[],ids=new Set();cfg.points.forEach((x,i)=>{if(!/^[a
  if(cfg.privacyUrl&&!/^https:\/\//.test(cfg.privacyUrl))p.push('Datenschutz-Link muss mit https:// beginnen.');
  if(cfg.flowUrl&&!/^https:\/\/\S+$/.test(cfg.flowUrl))p.push('Die Flow-Adresse muss mit https:// beginnen.');
  return p}
-function cfgText(){const o={...cfg};delete o.supabaseUrl;delete o.supabaseKey;delete o.table;return'// Konfiguration der Soundscape-Befragung.\n// Am einfachsten mit admin.html bearbeiten und hier einfügen.\nwindow.SSQ_CONFIG = '+JSON.stringify(o,null,2)+';\n'}
+function cfgText(){const o={...cfg};delete o.supabaseUrl;delete o.supabaseKey;delete o.table;delete o.who5;return'// Konfiguration der Soundscape-Befragung.\n// Am einfachsten mit admin.html bearbeiten und hier einfügen.\nwindow.SSQ_CONFIG = '+JSON.stringify(o,null,2)+';\n'}
 let liveCfg=null;
 function hinweise(){const h=[];if(!cfg.contact||cfg.contact===DEF.contact)h.push('Kontakt ist noch ein Platzhalter und erscheint so in der Einwilligung.');if(!cfg.privacyUrl)h.push('Link zu den Datenschutzhinweisen fehlt.');if(cfg.points.some(p=>/^Messpunkt \d+$/.test(p.name)))h.push('Mindestens ein Messpunkt hat noch einen Platzhalter-Namen.');return h}
 function update(){readForm();const p=problems(),neu=liveCfg!=null&&liveCfg!==cfgText();$('cfgDirty').hidden=!neu;$('qrDirty').hidden=!neu;$('cfgCheck').innerHTML=p.length?p.map(x=>`<span class="err">${esc(x)}</span>`).join('<br>'):hinweise().map(x=>`<span class="err">${esc(x)}</span><br>`).join('')+(cfg.flowUrl?(/sig=/.test(cfg.flowUrl)?'Konfiguration vollständig.':'Konfiguration vollständig. Hinweis: Die Flow-Adresse enthält keine Signatur (sig=). Ist beim Auslöser „Jeder“ eingestellt?'):'Ohne Flow-Adresse läuft die Befragung im Testmodus und überträgt nichts.');
@@ -246,7 +253,6 @@ function renderQR(){const base=$('base').value.trim(),ph=$('qphase').value,box=$
 /* ================= Kennwerte ================= */
 const PAQ=[['pleasant','angenehm'],['chaotic','chaotisch'],['vibrant','lebendig'],['uneventful','ereignisarm'],['calm','ruhig'],['annoying','störend'],['eventful','ereignisreich'],['monotonous','eintönig']];
 const BP=['bp_eventful_uneventful','bp_pleasant_annoying','bp_vibrant_monotonous','bp_chaotic_calm'];
-const WHO=['who1','who2','who3','who4','who5'];
 const PH={bestand:'Bestandsaufnahme',vorher:'Vorher (vor Maßnahme)',nachher:'Nachher (nach Maßnahme)'};
 const W={mood:.35,day:.15,stress:.15,burden:.2,anticip:.15},CUT={good:60,bad:40};
 const COL={gut:'var(--brand)',neutral:'var(--neu)',schlecht:'var(--acc)'};
@@ -255,7 +261,7 @@ function iso(r){if(BP.every(k=>typeof r[k]==='number')){const[eu,pa,vm,cc]=BP.ma
  const v=PAQ.map(([k])=>r['paq_'+k]);if(v.some(x=>!(x>=1)))return null;const[pl,ch,vi,un,ca,an,ev,mo]=v;return{p:((pl-an)+c45*(ca-ch)+c45*(vi-mo))/norm,e:((ev-un)+c45*(ch-ca)+c45*(vi-mo))/norm}}
 function wb(r){const p=[],ok=x=>x!=null&&x>=0;if(ok(r.mood))p.push([(r.mood-1)/6,W.mood]);if(r.day>=1)p.push([(r.day-1)/4,W.day]);if(r.stress>=1)p.push([1-(r.stress-1)/4,W.stress]);if(ok(r.burden))p.push([1-r.burden/3,W.burden]);if(ok(r.anticip))p.push([r.anticip/3,W.anticip]);
  const ws=p.reduce((a,[,w])=>a+w,0);return ws?Math.round(100*p.reduce((a,[v,w])=>a+v*w,0)/ws):null}
-function derive(r){const i=iso(r),w=wb(r),wv=WHO.map(k=>r[k]);r.iso_pleasant=i?+i.p.toFixed(4):null;r.iso_eventful=i?+i.e.toFixed(4):null;r.wb_index=w;r.wb_cat=w==null?'':w>=CUT.good?'gut':w<CUT.bad?'schlecht':'neutral';r.who5_pct=wv.every(x=>x!=null&&x>=0)?wv.reduce((a,b)=>a+b,0)*4:null;
+function derive(r){const i=iso(r),w=wb(r);r.iso_pleasant=i?+i.p.toFixed(4):null;r.iso_eventful=i?+i.e.toFixed(4):null;r.wb_index=w;r.wb_cat=w==null?'':w>=CUT.good?'gut':w<CUT.bad?'schlecht':'neutral';
  r._pt=r.point_name||r.point||'–';r._ph=PH[r.phase]||r.phase||'';return r}
 
 /* ================= Daten laden ================= */
@@ -328,6 +334,7 @@ function renderStats(){const el=$('stats');const all=sample?sampleData():data;$(
  if(!all.length){el.innerHTML='<section><h2>Auswertung</h2><p class="lead">Noch keine Daten. Oben die Excel-Datei laden oder Beispieldaten ansehen.</p></section>';return}
  const points=[...new Set(all.map(r=>r._pt))].sort(),phases=[...new Set(all.map(r=>r._ph).filter(Boolean))],rows=all.filter(r=>(!filter||r._pt===filter)&&(!pfilter||r._ph===pfilter)),valid=rows.filter(r=>r.iso_pleasant!=null);
  const lvl=p=>{const a=all.filter(r=>r._pt===p&&r.lvl_status==='ok'&&(!pfilter||r._ph===pfilter)).map(r=>r.lvl_laeq);return a.length?`${num(median(a),0)} dB (${a.length})`:'–'};
+ const wbDa=all.some(r=>r.wb_index!=null);
  const both=valid.filter(r=>r.wb_index!=null),rr=pearson(both.map(r=>r.wb_index),both.map(r=>r.iso_pleasant));
  const groups=['gut','neutral','schlecht'].map(g=>{const s=valid.filter(r=>r.wb_cat===g);return{g,n:s.length,p:mean(s.map(r=>r.iso_pleasant)),e:mean(s.map(r=>r.iso_eventful))}});
  const bar=(v,c)=>v==null?'<div class="tr"></div>':`<div class="tr"><i style="background:${c};${v>=0?`left:50%;width:${Math.min(50,v*50)}%`:`right:50%;width:${Math.min(50,-v*50)}%`}"></i></div>`;
@@ -335,26 +342,26 @@ function renderStats(){const el=$('stats');const all=sample?sampleData():data;$(
  el.innerHTML=`${sample?'<p class="banner">Beispieldaten – erfunden, nur zur Vorschau. <button class="link" id="demoOff">Ausblenden</button></p>':''}
  <section><h2>Auswertung</h2><p class="lead">ISOPleasant reicht von −1 (störend) bis +1 (angenehm), ISOEventful von −1 (ereignisarm) bis +1 (ereignisreich). Ø ist der Mittelwert, n die Zahl der Antworten.</p><div class="grid2" style="margin-bottom:16px"><label class="f">Messpunkt<select id="flt"><option value="">Alle Messpunkte</option>${points.map(p=>`<option${p===filter?' selected':''}>${esc(p)}</option>`).join('')}</select></label>
  ${phases.length>1?`<label class="f">Erhebungsphase<select id="pflt"><option value="">Alle Phasen</option>${phases.map(p=>`<option${p===pfilter?' selected':''}>${esc(p)}</option>`).join('')}</select></label>`:''}</div>
- <div class="kpis"><div><b>${rows.length}</b><span>Antworten</span></div><div><b>${num(mean(rows.filter(r=>r.wb_index!=null).map(r=>r.wb_index)),0)}</b><span>Ø Befindlichkeitsindex (0–100)</span></div><div><b>${num(mean(valid.map(r=>r.iso_pleasant)))}</b><span>Ø ISOPleasant</span></div><div><b>${rr==null?'–':num(rr)}</b><span>Zusammenhang Befinden und ISOPleasant (r, −1 bis +1)</span></div><div><b>${ls==null?'–':num(ls,0)+' s'}</b><span>Ø Hördauer</span></div></div></section>
- <section class="duo"><div><h2>Wahrnehmung nach Befinden</h2><p class="lead">Jeder Punkt ist eine Antwort, Ringe sind Gruppenmittel. Gut ab ${CUT.good}, schlecht unter ${CUT.bad} Indexpunkten.</p>
- <svg id="plot" role="img" aria-label="Streudiagramm ISOPleasant gegen ISOEventful"></svg><div class="keys">${groups.map(g=>`<span><i style="background:${COL[g.g]}"></i>Befinden ${g.g} (${g.n})</span>`).join('')}</div></div>
- <div><h2>Gruppenmittel</h2><h3>Ø ISOPleasant</h3><div class="bars">${groups.map(g=>`<div class="bar"><span>${g.g} (${g.n})</span>${bar(g.p,COL[g.g])}<em>${num(g.p)}</em></div>`).join('')}</div>
- <h3 style="margin-top:0">Ø ISOEventful</h3><div class="bars">${groups.map(g=>`<div class="bar"><span>${g.g} (${g.n})</span>${bar(g.e,COL[g.g])}<em>${num(g.e)}</em></div>`).join('')}</div>
+ <div class="kpis"><div><b>${rows.length}</b><span>Antworten</span></div>${wbDa?`<div><b>${num(mean(rows.filter(r=>r.wb_index!=null).map(r=>r.wb_index)),0)}</b><span>Ø Befindlichkeitsindex (0–100)</span></div>`:''}<div><b>${num(mean(valid.map(r=>r.iso_pleasant)))}</b><span>Ø ISOPleasant</span></div>${wbDa?`<div><b>${rr==null?'–':num(rr)}</b><span>Zusammenhang Befinden und ISOPleasant (r, −1 bis +1)</span></div>`:`<div><b>${num(mean(valid.map(r=>r.iso_eventful)))}</b><span>Ø ISOEventful</span></div>`}<div><b>${ls==null?'–':num(ls,0)+' s'}</b><span>Ø Hördauer</span></div></div></section>
+ <section class="duo"><div><h2>${wbDa?'Wahrnehmung nach Befinden':'Wahrnehmung'}</h2><p class="lead">Jeder Punkt ist eine Antwort.${wbDa?` Ringe sind Gruppenmittel. Gut ab ${CUT.good}, schlecht unter ${CUT.bad} Indexpunkten.`:''}</p>
+ <svg id="plot" role="img" aria-label="Streudiagramm ISOPleasant gegen ISOEventful"></svg><div class="keys">${!wbDa?'':groups.map(g=>`<span><i style="background:${COL[g.g]}"></i>Befinden ${g.g} (${g.n})</span>`).join('')}</div></div>
+ <div>${!wbDa?'':`<h2>Gruppenmittel</h2><h3>Ø ISOPleasant</h3><div class="bars">${groups.map(g=>`<div class="bar"><span>${g.g} (${g.n})</span>${bar(g.p,COL[g.g])}<em>${num(g.p)}</em></div>`).join('')}</div>
+ <h3 style="margin-top:0">Ø ISOEventful</h3><div class="bars">${groups.map(g=>`<div class="bar"><span>${g.g} (${g.n})</span>${bar(g.e,COL[g.g])}<em>${num(g.e)}</em></div>`).join('')}</div>`}
  ${quotes.length?`<h3>Neueste Hörbeschreibungen</h3>${quotes.map(()=>`<p class="quote"></p>`).join('')}`:''}</div></section>
- <section><h2>Je Messpunkt</h2><table class="stack"><thead><tr><th>Messpunkt</th><th>n</th><th>Ø ISOPleasant</th><th>Ø ISOEventful</th><th>Pegel LAeq, geschätzt (Zahl der Messungen)</th><th>Ø ISOPleasant bei gutem Befinden</th><th>Ø ISOPleasant bei schlechtem Befinden</th></tr></thead><tbody>
- ${points.map(p=>{const s=all.filter(r=>r._pt===p&&r.iso_pleasant!=null&&(!pfilter||r._ph===pfilter)),g=c=>mean(s.filter(r=>r.wb_cat===c).map(r=>r.iso_pleasant));return`<tr><td>${esc(p)}</td><td>${s.length}</td><td>${num(mean(s.map(r=>r.iso_pleasant)))}</td><td>${num(mean(s.map(r=>r.iso_eventful)))}</td><td>${lvl(p)}</td><td>${num(g('gut'))}</td><td>${num(g('schlecht'))}</td></tr>`}).join('')}</tbody></table>${all.some(r=>r.lvl_status==='ok')?`<p class="stat">Pegel stammen aus den Smartphones der Teilnehmenden und sind orientierende Schätzwerte.${all.some(r=>r.lvl_status==='ok'&&!r.lvl_cal)?' Mindestens ein Teil ist unkalibriert; Abweichungen von 10 dB und mehr sind möglich.':''}</p>`:''}</section>
+ <section><h2>Je Messpunkt</h2><table class="stack"><thead><tr><th>Messpunkt</th><th>n</th><th>Ø ISOPleasant</th><th>Ø ISOEventful</th><th>Pegel LAeq, geschätzt (Zahl der Messungen)</th>${wbDa?'<th>Ø ISOPleasant bei gutem Befinden</th><th>Ø ISOPleasant bei schlechtem Befinden</th>':''}</tr></thead><tbody>
+ ${points.map(p=>{const s=all.filter(r=>r._pt===p&&r.iso_pleasant!=null&&(!pfilter||r._ph===pfilter)),g=c=>mean(s.filter(r=>r.wb_cat===c).map(r=>r.iso_pleasant));return`<tr><td>${esc(p)}</td><td>${s.length}</td><td>${num(mean(s.map(r=>r.iso_pleasant)))}</td><td>${num(mean(s.map(r=>r.iso_eventful)))}</td><td>${lvl(p)}</td>${wbDa?`<td>${num(g('gut'))}</td><td>${num(g('schlecht'))}</td>`:''}</tr>`}).join('')}</tbody></table>${all.some(r=>r.lvl_status==='ok')?`<p class="stat">Pegel stammen aus den Smartphones der Teilnehmenden und sind orientierende Schätzwerte.${all.some(r=>r.lvl_status==='ok'&&!r.lvl_cal)?' Mindestens ein Teil ist unkalibriert; Abweichungen von 10 dB und mehr sind möglich.':''}</p>`:''}</section>
  ${prepost(all)}
  <section><h2>Export</h2><p class="lead">Alle Antworten als flache Tabelle mit Rohwerten und berechneten Kennwerten, Semikolon-getrennt mit Dezimalkomma (öffnet direkt in Excel).</p>
  <div class="btns"><button class="btn pri" id="csv">CSV herunterladen</button><button class="btn" id="copyCsv">CSV kopieren</button></div>
- <p class="stat">Der Befindlichkeitsindex ist ein gewichtetes Mittel aus Stimmung (35 %), Tagesverlauf (15 %), Stress (15 %), Belastung (20 %) und Vorfreude (15 %). Er ist nicht validiert; für statistische Analysen die Einzel-Items verwenden.</p></section>`;
+ ${wbDa?'<p class="stat">Der Befindlichkeitsindex ist ein gewichtetes Mittel aus Stimmung (35 %), Tagesverlauf (15 %), Stress (15 %), Belastung (20 %) und Vorfreude (15 %). Fehlen Angaben, zählt nur der Rest. Er ist nicht validiert; für statistische Analysen die Einzel-Items verwenden.</p>':''}</section>`;
  el.querySelectorAll('.quote').forEach((q,i)=>{const r=quotes[i];q.textContent=r.listen_desc;const sm=document.createElement('small');sm.textContent=`${r._pt}${r.listen_sec?' · '+r.listen_sec+' s gehört':''}${r.wb_cat?' · Befinden '+r.wb_cat:''}`;q.append(sm)});
  const svg=$('plot');plot.args=[svg,valid,groups];(plot.ro??=new ResizeObserver(()=>plot(...plot.args))).disconnect();plot.ro.observe(svg);plot(svg,valid,groups)}
 
-function prepost(all){const V=PH.vorher,N=PH.nachher,ok=all.filter(r=>r.iso_pleasant!=null);if(!ok.some(r=>r._ph===V)||!ok.some(r=>r._ph===N))return'';
+function prepost(all){const wbDa=all.some(r=>r.wb_index!=null);const V=PH.vorher,N=PH.nachher,ok=all.filter(r=>r.iso_pleasant!=null);if(!ok.some(r=>r._ph===V)||!ok.some(r=>r._ph===N))return'';
  const pts=[...new Set(ok.map(r=>r._pt))].sort(),sg=x=>x==null?'–':(x>0?'+':'')+num(x),arrow=(a,b,d=2)=>`${num(a,d)} → ${num(b,d)}`;
- return`<section><h2>Vorher / Nachher</h2><p class="lead">Wirkung einer Maßnahme je Messpunkt. Unterscheidet sich das Befinden der Befragten zwischen den Phasen deutlich, kann es den Unterschied mit erklären.</p><table class="stack"><thead><tr><th>Messpunkt</th><th>n vorher / nachher</th><th>Ø ISOPleasant</th><th>Änderung ISOPleasant</th><th>Änderung ISOEventful</th><th>Ø Befinden (0–100)</th></tr></thead><tbody>
+ return`<section><h2>Vorher / Nachher</h2><p class="lead">Wirkung einer Maßnahme je Messpunkt.${wbDa?' Unterscheidet sich das Befinden der Befragten zwischen den Phasen deutlich, kann es den Unterschied mit erklären.':''}</p><table class="stack"><thead><tr><th>Messpunkt</th><th>n vorher / nachher</th><th>Ø ISOPleasant</th><th>Änderung ISOPleasant</th><th>Änderung ISOEventful</th>${wbDa?'<th>Ø Befinden (0–100)</th>':''}</tr></thead><tbody>
  ${pts.map(p=>{const a=ok.filter(r=>r._pt===p&&r._ph===V),b=ok.filter(r=>r._pt===p&&r._ph===N);if(!a.length||!b.length)return'';const m=(s,k)=>mean(s.filter(r=>r[k]!=null).map(r=>r[k])),pa=m(a,'iso_pleasant'),pb=m(b,'iso_pleasant');
-  return`<tr><td>${esc(p)}</td><td>${a.length} / ${b.length}</td><td>${arrow(pa,pb)}</td><td>${sg(pb-pa)}</td><td>${sg(m(b,'iso_eventful')-m(a,'iso_eventful'))}</td><td>${arrow(m(a,'wb_index'),m(b,'wb_index'),0)}</td></tr>`}).join('')}</tbody></table></section>`}
+  return`<tr><td>${esc(p)}</td><td>${a.length} / ${b.length}</td><td>${arrow(pa,pb)}</td><td>${sg(pb-pa)}</td><td>${sg(m(b,'iso_eventful')-m(a,'iso_eventful'))}</td>${wbDa?`<td>${arrow(m(a,'wb_index'),m(b,'wb_index'),0)}</td>`:''}</tr>`}).join('')}</tbody></table></section>`}
 
 function plot(svg,valid,groups){if(!svg.isConnected)return;const w=svg.clientWidth||320,h=w,m=Math.max(44,w*.12),sz=w-2*m,X=v=>m+(v+1)/2*sz,Y=v=>m+(1-(v+1)/2)*sz,ink='var(--mut)';
  svg.setAttribute('viewBox',`0 0 ${w} ${h}`);svg.style.height=h+'px';const fs=Math.max(12,Math.min(14,w/34));
@@ -367,7 +374,7 @@ function plot(svg,valid,groups){if(!svg.isConnected)return;const w=svg.clientWid
  s+=groups.filter(g=>g.n).map(g=>`<circle cx="${X(g.p)}" cy="${Y(g.e)}" r="11" fill="var(--bg)" fill-opacity=".6" stroke="${COL[g.g]}" stroke-width="4"/>`).join('');
  svg.innerHTML=s}
 
-const COLS=['id','created_at','app','status','t_open','t_start','t_end','study','point','point_name','phase','prev','consent','mood','arousal','stress','fatigue','day','burden','burden_areas','anticip',...WHO,'who5_pct','purpose','resident','freq','here','listen_min','listen_sec','listen_start','listen_end','listen_skip','listen_desc','lvl_status','lvl_laeq','lvl_lceq','lvl_laf5','lvl_laf95','lvl_laeq_all','lvl_sec','lvl_clean_sec','lvl_offset','lvl_cal','lvl_os','lvl_dsp','src_traffic','src_other','src_human','src_natural',...BP,...PAQ.map(p=>'paq_'+p[0]),'paq_mode','overall','approp','loud','revisit','age','gender','hearing','noisesens','comment','skipped','wb_index','wb_cat','iso_pleasant','iso_eventful'];
+const COLS=['id','created_at','app','status','t_open','t_start','t_end','study','point','point_name','phase','prev','consent','mood','arousal','stress','fatigue','day','burden','burden_areas','anticip','purpose','resident','freq','here','listen_min','listen_sec','listen_start','listen_end','listen_skip','listen_desc','lvl_status','lvl_laeq','lvl_lceq','lvl_laf5','lvl_laf95','lvl_laeq_all','lvl_sec','lvl_clean_sec','lvl_offset','lvl_cal','lvl_os','lvl_dsp','src_traffic','src_other','src_human','src_natural',...BP,...PAQ.map(p=>'paq_'+p[0]),'paq_mode','overall','approp','loud','revisit','age','gender','hearing','noisesens','comment','skipped','wb_index','wb_cat','iso_pleasant','iso_eventful'];
 function csv(){const all=sample?sampleData():data,cell=v=>{if(v==null)return'';if(Array.isArray(v))v=v.join(' | ');if(typeof v==='number')return String(v).replace('.',',');if(typeof v==='boolean')return v?'1':'0';const t=String(v);return/[";\n\r]/.test(t)?'"'+t.replace(/"/g,'""')+'"':t};
  return'\ufeff'+COLS.join(';')+'\n'+all.map(r=>COLS.map(c=>cell(r[c])).join(';')).join('\n')}
 
