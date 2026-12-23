@@ -78,7 +78,7 @@ Die Mindest-Hördauer legt nur die Studienleitung fest; Teilnehmende können sie
 **Fragebogen-Variante für den Eindruck der Geräuschumgebung:**
 
 - **Vier Schieberegler** (Standard): Gegensatzpaare ereignisreich–ereignisarm, angenehm–störend, lebendig–eintönig, chaotisch–ruhig. Gespeichert wird je Paar ein Wert von −1 bis +1, positiv in Richtung des erstgenannten Begriffs. ISOPleasant und ISOEventful werden mit derselben Projektion wie in ISO/TS 12913-3 berechnet. Das ist **keine wortgetreue Umsetzung von Verfahren A**, weil die Norm jedes der acht Attribute einzeln bewerten lässt. Vergleiche mit Studien nach Verfahren A sind deshalb nur eingeschränkt möglich.
-- **Acht Einzelskalen** im Wortlaut der DIN ISO/TS 12913-2:2020-11.
+- **Acht Einzelskalen** im Wortlaut der DIN ISO/TS 12913-2:2020-11 mit einer Abweichung: „Umgebungsgeräuschumgebung“ heißt in der App „Geräuschumgebung“, weil das verständlicher ist. Das gilt auch für die Fragen zum Gesamturteil und zur Angemessenheit. Im Bericht nennen.
 
 ## 4. Links und QR-Codes
 
@@ -133,9 +133,11 @@ Beim Hinhören misst das Smartphone den Schallpegel, wenn die Person das Mikrofo
 | `zu_viel_getippt`, `zu_kurz` | zu wenig Messzeit ohne Tippen |
 | `unterbrochen`, `stumm`, `uebersteuert` | Messung gestört, kein Signal oder zu laut für das Mikrofon |
 
-## Akustische Messung parallel zur Befragung
+## Keine Tonaufnahme
 
-ISO/TS 12913-2 verlangt zu jeder Bewertung eine kalibrierte Messung, möglichst binaural. Da Teilnehmende zu beliebigen Zeiten kommen, braucht jeder Messpunkt eine **durchgehend laufende Aufnahme**: Binaural- oder Ambisonics-Rekorder oder eine Messstation mit Messmikrofon. Die App speichert `listen_start` und `listen_end` in Ortszeit mit UTC-Versatz. Damit lässt sich jedem Fragebogen der passende Ausschnitt der Aufnahme zuordnen. Die Uhr des Rekorders dazu vorher synchronisieren. Wetterdaten lassen sich nachträglich über den Zeitstempel ergänzen, z. B. vom DWD.
+Am Messpunkt läuft keine Tonaufnahme, nur die vereinfachte Pegelmessung auf dem Smartphone. Die von ISO/TS 12913-2 geforderte kalibrierte, binaurale Messung fehlt damit; das im Bericht nennen.
+
+Falls später doch parallel aufgenommen wird: zuerst den Einwilligungstext in `index.html` ergänzen. Zuordnen lassen sich Aufnahmen über `listen_start` und `listen_end` (Ortszeit mit UTC-Versatz); die Uhr des Rekorders vorher synchronisieren.
 
 ## Datenschutz (Hinweise, keine Rechtsberatung)
 

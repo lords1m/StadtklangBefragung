@@ -155,7 +155,8 @@ CONFIG.points=Array.isArray(CONFIG.points)?CONFIG.points.filter(p=>p&&p.id):[];
 /* ================================================================
    Fragebogen
    Verfahren A im Wortlaut der DIN ISO/TS 12913-2:2020-11, Anhang C.3.1;
-   nur „ankreuzen“ ist für den Touchscreen zu „wählen“ angepasst.
+   angepasst sind nur zwei Wörter: „ankreuzen“ heißt „wählen“ (Touchscreen),
+   „Umgebungsgeräuschumgebung“ heißt „Geräuschumgebung“ (Verständlichkeit).
    ================================================================ */
 const APP='ssq-web-1';
 const PHASES={bestand:'Bestandsaufnahme',vorher:'Vorher (vor Maßnahme)',nachher:'Nachher (nach Maßnahme)'};
@@ -201,10 +202,10 @@ const STEPS=[
  {k:'listen',t:'Bitte hinhören'},
  {k:'src',t:'Geräuschquellen',qs:[{id:'src',type:'matrix',text:'In welchem Ausmaß hören Sie derzeit die folgenden vier Arten von Geräuschen?',cols:SRCS,rows:SRC,legend:'Bitte wählen Sie eine Antwortmöglichkeit je Geräuschart: gar nicht · ein wenig · mäßig · viel · herrscht vollständig vor'}]},
  {k:'paq',t:'Eindruck der Geräusch\u00adumgebung',when:()=>CONFIG.paqMode==='slider',qs:[{id:'bp',type:'sliders',text:'Wie empfinden Sie die Geräuschumgebung hier gerade?',rows:BP,legend:'Schieben Sie jeden Regler zu dem Begriff, der besser passt. Die Mitte bedeutet „weder noch“; tippen Sie den Regler auch dann einmal an.'}]},
- {k:'paq',t:'Eindruck der Geräusch\u00adumgebung',when:()=>CONFIG.paqMode!=='slider',qs:[{id:'paq',type:'matrix',text:'In welchem Maße sind Sie für jede der folgenden 8 Skalen damit einverstanden bzw. nicht damit einverstanden, dass die vorliegende Umgebungsgeräuschumgebung Folgendes ist:',cols:AGREE,rows:PAQ.map(([k,l])=>['paq_'+k,l]),pre:true,legend:'Bitte wählen Sie eine Antwortmöglichkeit je Skala: Stimme uneingeschränkt zu · Stimme zu · Stimme weder zu noch nicht zu · Stimme nicht zu · Stimme überhaupt nicht zu'}]},
+ {k:'paq',t:'Eindruck der Geräusch\u00adumgebung',when:()=>CONFIG.paqMode!=='slider',qs:[{id:'paq',type:'matrix',text:'In welchem Maße sind Sie für jede der folgenden 8 Skalen damit einverstanden bzw. nicht damit einverstanden, dass die vorliegende Geräuschumgebung Folgendes ist:',cols:AGREE,rows:PAQ.map(([k,l])=>['paq_'+k,l]),pre:true,legend:'Bitte wählen Sie eine Antwortmöglichkeit je Skala: Stimme uneingeschränkt zu · Stimme zu · Stimme weder zu noch nicht zu · Stimme nicht zu · Stimme überhaupt nicht zu'}]},
  {k:'overall',t:'Gesamturteil',qs:[
-  {id:'overall',type:'col',text:'Wie würden Sie insgesamt die vorliegende Umgebungsgeräuschumgebung beschreiben?',opts:[[5,'Sehr gut'],[4,'Gut'],[3,'Weder gut noch schlecht'],[2,'Schlecht'],[1,'Sehr schlecht']]},
-  {id:'approp',type:'col',text:'Inwieweit ist die vorliegende Umgebungsgeräuschumgebung dem gegenwärtigen Ort insgesamt angemessen?',opts:[[1,'Gar nicht'],[2,'Nur wenig'],[3,'Mäßig'],[4,'Sehr'],[5,'Völlig']]},
+  {id:'overall',type:'col',text:'Wie würden Sie insgesamt die vorliegende Geräuschumgebung beschreiben?',opts:[[5,'Sehr gut'],[4,'Gut'],[3,'Weder gut noch schlecht'],[2,'Schlecht'],[1,'Sehr schlecht']]},
+  {id:'approp',type:'col',text:'Inwieweit ist die vorliegende Geräuschumgebung dem gegenwärtigen Ort insgesamt angemessen?',opts:[[1,'Gar nicht'],[2,'Nur wenig'],[3,'Mäßig'],[4,'Sehr'],[5,'Völlig']]},
   {id:'loud',type:'col',when:()=>CONFIG.ssid,text:'Wie laut ist es hier gerade?',opts:[[1,'Überhaupt nicht laut'],[2,'Ein wenig laut'],[3,'Mäßig laut'],[4,'Sehr laut'],[5,'Extrem laut']]},
   {id:'revisit',type:'col',when:()=>CONFIG.ssid,text:'Wie oft würden Sie gern an diesen Ort zurückkommen?',opts:[[1,'Nie'],[2,'Selten'],[3,'Manchmal'],[4,'Oft'],[5,'Sehr oft']]}]},
  {k:'person',t:'Zu Ihrer Person',lead:'Fast geschafft. Diese Angaben brauchen wir, um die Stichprobe zu beschreiben.',qs:[
@@ -307,8 +308,7 @@ function renderStep(){const st=steps()[step];let h='';
   <ul class="info"><li>Die Teilnahme ist freiwillig. Alle Fragen sind optional: Sie können jede Frage unbeantwortet lassen und jederzeit abbrechen.</li>
   <li>Wir fragen zuerst nach Ihrem Befinden, weil die Stimmung beeinflusst, wie man Geräusche wahrnimmt.</li>
   <li>Wir erfassen weder Ihren Namen noch Kontaktdaten oder Ihren Standort per GPS. Gespeichert werden nur Ihre Antworten mit Datum und Uhrzeit und wie oft auf diesem Gerät schon teilgenommen wurde; ausgewertet werden sie nur für diese Studie.</li>
-  ${LEVEL?'<li>Während des Hinhörens misst Ihr Smartphone mit dem Mikrofon, wie laut es hier ist, wenn Sie das erlauben. Es wird kein Ton gespeichert oder übertragen, nur Pegelwerte in Dezibel und der Gerätetyp (iPhone oder Android).</li>':''}
-  <li>Am Messpunkt kann eine Tonaufnahme der Umgebung laufen. Sie dient der akustischen Messung und wird Ihren Antworten über die Uhrzeit zugeordnet.</li></ul>
+  ${LEVEL?'<li>Während des Hinhörens misst Ihr Smartphone mit dem Mikrofon, wie laut es hier ist, wenn Sie das erlauben. Es wird kein Ton gespeichert oder übertragen, nur Pegelwerte in Dezibel und der Gerätetyp (iPhone oder Android).</li>':''}</ul>
   <p class="stat">Verantwortlich: ${esc(CONFIG.contact)}${CONFIG.privacyUrl&&/^https:\/\//.test(CONFIG.privacyUrl)?` · <a href="${esc(CONFIG.privacyUrl)}" target="_blank" rel="noopener">Datenschutzhinweise</a>`:''}</p>
   <label class="chk"><input type="checkbox" id="consent"${cur.consent?' checked':''}><span>Ich bin mindestens 18 Jahre alt, habe die Informationen gelesen und bin einverstanden, dass meine Antworten, auch die zu meinem Befinden${LEVEL?', und die Pegelwerte':''} für diese Studie gespeichert und ausgewertet werden.</span></label></section>`}
  else if(st.k==='listen'){const min=lmin(),done=!!cur.listen_end,run=!!cur.listen_start&&!done,wait=!!mess?.warten;
