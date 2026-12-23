@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <title>Soundscape – Konfiguration und Auswertung</title>
 <style>
-/* Keine externen Schriften oder Skripte. */
+/* Keine externen Schriften. Extern geladen wird nur Python für die soundscapy-Auswertung (soundscapy-worker.js). */
 :root{color-scheme:light dark;--bg:light-dark(#fff,#0b0e1f);--ink:light-dark(#111216,#eef0f8);--mut:light-dark(#5b5f6b,#a7abba);--line:light-dark(#dfe1e8,#2a2f4a);--brand:light-dark(#1f3fd6,#8299ff);--on:light-dark(#fff,#0b0e1f);--soft:light-dark(#f1f3ff,#151a36);--acc:light-dark(#ea4a2a,#ff7a5c);--neu:light-dark(#9aa0ad,#6f7588)}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;overflow-x:clip}
@@ -33,7 +33,7 @@ nav.jump a{color:inherit;font-weight:600;font-size:15px}
 <header id="top"><div class="wrap">
   <h1>Konfiguration und Auswertung</h1>
   <p>Soundscape-Befragung · nur für die Studienleitung</p>
-  <nav class="jump"><a href="#konfig">Konfiguration</a><a href="#qr">QR-Codes</a><a href="#daten">Daten</a><a href="#stats">Auswertung</a></nav>
+  <nav class="jump"><a href="#konfig">Konfiguration</a><a href="#qr">QR-Codes</a><a href="#daten">Daten</a><a href="#stats">Auswertung</a><a href="#sspy">soundscapy</a></nav>
 </div></header>
 
 <style>
@@ -78,7 +78,7 @@ a{color:var(--brand)}
   <label class="f">Link zu den Datenschutzhinweisen<input id="c_privacyUrl" inputmode="url" placeholder="https://…" autocomplete="off"></label>
   <label class="f">Erhebungsphase (Standard)<select id="c_phase"><option value="bestand">Bestandsaufnahme</option><option value="vorher">Vorher (vor Maßnahme)</option><option value="nachher">Nachher (nach Maßnahme)</option></select><small>Per QR-Link pro Aushang überschreibbar.</small></label>
   <label class="f">Mindest-Hördauer (Sekunden)<input id="c_minListen" type="number" min="5" max="600" step="5" inputmode="numeric"><small>Teilnehmende können sie nicht ändern.</small></label>
-  <label class="f">Eindruck der Geräuschumgebung<select id="c_paqMode"><option value="slider">Vier Schieberegler (Gegensatzpaare)</option><option value="iso">Acht Einzelskalen nach DIN ISO/TS 12913-2</option></select></label>
+  <label class="f">Eindruck der Geräuschumgebung<select id="c_paqMode"><option value="slider">Vier Schieberegler (je zwei Einzelskalen)</option><option value="iso">Acht Einzelskalen nach DIN ISO/TS 12913-2</option></select></label>
  </div>
  <div class="grid2" style="margin-top:14px">
   <label class="chk"><input type="checkbox" id="c_who5"><span>WHO-5-Wohlbefinden abfragen (letzte zwei Wochen)</span></label>
@@ -128,7 +128,7 @@ a{color:var(--brand)}
 </section>
 
 <section id="daten"><h2>Daten laden</h2>
- <p class="lead">Die Excel-Datei mit den Antworten aus OneDrive oder SharePoint herunterladen und hier auswählen. Auch CSV- und JSON-Dateien dieser Seite gehen. Die Daten bleiben in diesem Browserfenster und werden beim Neuladen verworfen.</p>
+ <p class="lead">Die Excel-Datei mit den Antworten aus OneDrive oder SharePoint herunterladen und hier auswählen. Auch CSV- und JSON-Dateien dieser Seite gehen. Die Auswertung mit soundscapy startet automatisch. Die Daten bleiben in diesem Browserfenster und werden beim Neuladen verworfen.</p>
  <div class="box"><input type="file" id="file" accept=".xlsx,.csv,.json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv,application/json" aria-label="Datei mit Antworten wählen">
   <div class="btns"><button class="btn" id="demo">Beispieldaten ansehen</button></div>
   <p class="stat" id="loadState">Noch keine Daten geladen.</p></div>
@@ -156,6 +156,15 @@ th{font-size:14px;color:var(--mut);font-weight:600}
 .quote small{display:block;color:var(--mut);font-size:13px}
 </style>
 <div id="stats"></div>
+<style>
+.sspy-img{width:100%;height:auto;display:block;background:#fff;border-radius:12px;margin:12px 0}
+</style>
+<section id="sspy" hidden><h2>Auswertung mit soundscapy</h2>
+ <p class="lead">Verteilung der Antworten je Messpunkt nach ISO/TS 12913-3. Berücksichtigt immer alle geladenen Messpunkte und Phasen.</p>
+ <p class="stat" id="sspyState" role="status"></p>
+ <div class="btns" id="sspyRetry" hidden><button class="btn" id="sspyAgain">Erneut versuchen</button></div>
+ <div id="sspyOut"></div>
+</section>
 
 </div></main>
 <div id="toast" hidden role="status" style="position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:15px;z-index:8;max-width:90vw"></div>
@@ -228,7 +237,7 @@ function conv(v,d){if(v==null)return null;v=String(v).trim();if(v==='')return nu
 function fromRow(o){let r={};if(o.data!=null){let x=o.data;if(typeof x==='string'){try{x=JSON.parse(x)}catch(e){x=null}}if(x&&typeof x==='object')r={...x}}
  for(const k of['id','point','phase','status','created_at'])if(o[k]!=null&&r[k]==null)r[k]=o[k];if(o.data==null)Object.assign(r,o);return r}
 function setData(recs,label){recs=recs.filter(r=>r&&(r.id||r.paq_pleasant!=null||r.mood!=null));const m=new Map();recs.forEach((r,i)=>m.set(r.id||'row'+i,r));
- data=[...m.values()].map(derive);sample=false;filter='';pfilter='';renderStats();toast(`${data.length} Antworten ${label}.`);$('stats').scrollIntoView({behavior:'smooth'})}
+ data=[...m.values()].map(derive);sample=false;filter='';pfilter='';renderStats();soundscapy();toast(`${data.length} Antworten ${label}.`);$('stats').scrollIntoView({behavior:'smooth'})}
 function loadText(text,name){let recs;if(/^\s*[\[{]/.test(text)){let j=JSON.parse(text);if(!Array.isArray(j))j=j.rows||j.data||[j];recs=j.map(fromRow)}
  else{const{rows,d}=parseCSV(text),h=rows[0].map(x=>x.trim());recs=rows.slice(1).map(r=>{const o={};h.forEach((k,i)=>{o[k]=k==='data'?r[i]:conv(r[i],d)});return fromRow(o)})}
  setData(recs,`aus „${name}“ geladen`);$('loadState').textContent=`${data.length} Antworten aus „${name}“.`}
@@ -262,6 +271,26 @@ function sampleData(){let s=7;const rnd=()=>(s=(s*16807)%2147483647)/2147483647,
   const P=base[0]+lift,E=base[1],n=()=>(rnd()-.5)*.5;
   return derive({id:'demo'+i,point_name:pt,phase,mood,day:pick(1,5),stress:pick(1,5),burden:pick(0,3),anticip:pick(0,3),listen_sec:pick(30,95),listen_desc:i%4===0?desc[(i/4|0)%4]:'',overall:Math.max(1,Math.min(5,Math.round(3+2*P+n()))),
    bp_pleasant_annoying:cl(P+n()),bp_eventful_uneventful:cl(E+n()),bp_vibrant_monotonous:cl((P+E)/1.5+n()),bp_chaotic_calm:cl((E-P)/1.5+n())})})}
+
+/* ================= soundscapy ================= */
+let sspyW=null,sspyLauf=0,sspyTeile=[];
+function soundscapy(){const recs=sample?sampleData():data,sec=$('sspy');sspyLauf++;sspyTeile=[];$('sspyOut').innerHTML='';$('sspyRetry').hidden=true;sec.hidden=!recs.length;if(!recs.length)return;
+ const fail=m=>{$('sspyState').innerHTML='<span class="err"></span>';$('sspyState').firstChild.textContent='soundscapy konnte nicht rechnen: '+m;$('sspyRetry').hidden=false;sspyW?.terminate();sspyW=null};
+ $('sspyState').textContent='soundscapy startet …';
+ if(!sspyW){try{sspyW=new Worker('soundscapy-worker.js')}catch(e){fail(e.message||e);return}
+  sspyW.onerror=e=>{e.preventDefault();fail(e.message||'Das Programm konnte nicht geladen werden.')};
+  sspyW.onmessage=({data:m})=>{if(m.status){$('sspyState').textContent=m.status;return}if(m.lauf!==sspyLauf)return;if(m.fehler)fail(m.fehler);else renderSspy(m.ergebnis)}}
+ sspyW.postMessage({lauf:sspyLauf,json:JSON.stringify(recs)})}
+function renderSspy(e){sspyTeile=e.teile;const pc=x=>x==null?'–':Math.round(x*100)+' %';
+ $('sspyState').textContent=e.teile.length?`Berechnet mit soundscapy ${e.version}.`:'Keine Antworten mit Angaben zum Eindruck der Geräuschumgebung.';
+ $('sspyOut').innerHTML=e.teile.map((t,i)=>`<h3>${esc(t.titel)}</h3><p class="stat">${t.n} Antworten ausgewertet, ${t.ausgeschlossen} unvollständig oder unplausibel.${t.quelle==='regler'?' Jeder Regler zählt als zwei Einzelskalen; die Werte sind abgeleitet, nicht einzeln erfragt.':''}</p>
+ ${t.n?`<div class="scroll"><img class="sspy-img" style="min-width:${300*Math.min(3,new Set(t.kennwerte.map(k=>k.Ort)).size)}px" alt="Verteilung von ISOPleasant und ISOEventful je Messpunkt; Werte in der folgenden Tabelle" src="data:image/png;base64,${t.bild}"></div>
+ <table class="stack"><thead><tr><th>Messpunkt</th><th>Phase</th><th>n</th><th>Median Pleasant</th><th>Median Eventful</th><th>lebendig</th><th>ruhig</th><th>chaotisch</th><th>eintönig</th></tr></thead><tbody>${t.kennwerte.map(k=>`<tr><td>${esc(k.Ort)}</td><td>${esc(k.Phase)}</td><td>${k.n}${k.n<e.min_n?' (zu wenig)':''}</td><td>${num(k.Pleasant_Median)}</td><td>${num(k.Eventful_Median)}</td><td>${pc(k.Anteil_lebendig)}</td><td>${pc(k.Anteil_ruhig)}</td><td>${pc(k.Anteil_chaotisch)}</td><td>${pc(k.Anteil_eintoenig)}</td></tr>`).join('')}</tbody></table>
+ <div class="btns"><button class="btn" data-sspy="csv" data-i="${i}">Kennwerte als CSV</button><button class="btn" data-sspy="png" data-i="${i}">Diagramm als PNG</button></div>`:''}`).join('')
+ +(e.teile.some(t=>t.n)?`<p class="stat">„Zu wenig“ heißt: weniger als ${e.min_n} Antworten in der Gruppe. Flächen erscheinen erst ab 30 Antworten je Gruppe und umfassen die dichteste Hälfte der Verteilung.</p>`:'')}
+$('sspy').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;if(b.id==='sspyAgain'){soundscapy();return}const t=sspyTeile[b.dataset.i];if(!t)return;
+ if(b.dataset.sspy==='csv')download(`soundscapy-kennwerte-${t.quelle}-${today()}.csv`,'\ufeff'+t.csv,'text/csv;charset=utf-8');
+ else download(`soundscapy-verteilung-${t.quelle}-${today()}.png`,Uint8Array.from(atob(t.bild),c=>c.charCodeAt(0)),'image/png')});
 
 /* ================= Auswertung ================= */
 function pearson(x,y){const n=x.length;if(n<3)return null;const mx=mean(x),my=mean(y);let a=0,b=0,c=0;for(let i=0;i<n;i++){a+=(x[i]-mx)*(y[i]-my);b+=(x[i]-mx)**2;c+=(y[i]-my)**2}return b&&c?a/Math.sqrt(b*c):null}
@@ -324,7 +353,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  else if(b.id==='print'){if(!links.length){toast('Erst die Adresse der Befragung eintragen.');return}window.print()}
  else if(b.dataset.copy!=null)copy(links[+b.dataset.copy].url,'Link kopiert.');
  else if(b.dataset.svg!=null){const l=links[+b.dataset.svg];download(`qr-${l.id}.svg`,qrSVG(l.url),'image/svg+xml')}
- else if(b.id==='demo'||b.id==='demoOff'){sample=b.id==='demo';filter='';pfilter='';renderStats();if(sample)$('stats').scrollIntoView({behavior:'smooth'})}
+ else if(b.id==='demo'||b.id==='demoOff'){sample=b.id==='demo';filter='';pfilter='';renderStats();soundscapy();if(sample)$('stats').scrollIntoView({behavior:'smooth'})}
  else if(b.id==='csv')download(`soundscape-antworten-${today()}.csv`,csv(),'text/csv;charset=utf-8');
  else if(b.id==='copyCsv')copy(csv(),'CSV kopiert.')});
 renderStats();loadCfg();

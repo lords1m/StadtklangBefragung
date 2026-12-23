@@ -22,6 +22,9 @@ Die Admin-Seite ist öffentlich erreichbar, enthält aber keine Daten. Antworten
 | `admin.html` | Konfiguration, Testeintrag, QR-Codes, Auswertung der Excel-Datei |
 | `vorlage-antworten.xlsx` | Leere Excel-Datei mit der Tabelle `Antworten` |
 | `qrcode.js` | QR-Code-Erzeugung für `admin.html` (qrcode-generator 1.4.4, Kazuhiko Arase, MIT-Lizenz) |
+| `auswertung_soundscapy.py` | Auswertung mit soundscapy; läuft automatisch in `admin.html` und wahlweise am PC |
+| `soundscapy-worker.js` | Startet Python und soundscapy im Browser (Pyodide 0.29.3) |
+| `vendor/` | Python-Pakete in fester Version (soundscapy 0.8.5 und Abhängigkeiten), unverändert von PyPI |
 
 ## Voraussetzungen
 
@@ -90,6 +93,17 @@ samt QR-Code. Mit `?ort=` überspringt die Befragung die Frage nach dem Ort. Mit
 
 Die Excel-Datei aus OneDrive oder SharePoint herunterladen und in `admin.html` unter **Daten laden** auswählen. Die Seite liest die Spalte `json` und zeigt das Soundscape-Kreismodell nach Befindlichkeit, Gruppenmittel, Hörbeschreibungen, Werte je Messpunkt und, sobald es Vorher- und Nachher-Daten gibt, den Vergleich. **CSV herunterladen** liefert eine flache Tabelle mit allen Einzelwerten für Excel, R oder Python. Die Daten bleiben im Browserfenster und werden nirgends hochgeladen.
 
+### soundscapy
+
+Nach dem Laden der Datei startet die Auswertung mit [soundscapy](https://github.com/MitchellAcoustics/Soundscapy) automatisch im Browser. Sie zeigt die Verteilung je Messpunkt und Phase, Mediane und Anteile je Quadrant; Diagramm und Kennwerte lassen sich herunterladen. Der erste Start lädt Python und dauert deshalb länger.
+
+- **Ein Regler entspricht zwei Einzelskalen (1–5).** Für den Reglerwert s (−1 … +1) gilt: erstgenannter Begriff = 3 + 2·s, Gegenbegriff = 3 − 2·s. Beispiel: „angenehm–störend“ = +0,5 ergibt angenehm = 4 und störend = 2.
+- Diese Umrechnung nimmt an, dass beide Begriffe genaue Gegensätze sind. Antworten wie „lebendig und zugleich eintönig“ kann ein Regler nicht erfassen. Im Bericht als Abweichung von Verfahren A nennen.
+- Antworten aus Reglern und aus acht Einzelskalen werden getrennt ausgewertet.
+- Die Antworten gehören **nicht** ins Repository: Es ist öffentlich. Deshalb rechnet soundscapy im Browser und nicht in GitHub Actions.
+
+Dieselbe Auswertung am PC: `pip install "soundscapy==0.8.5" openpyxl`, dann `python auswertung_soundscapy.py Soundscape-Antworten.xlsx`.
+
 In Excel selbst sind die wichtigsten Kennwerte (Messpunkt, Phase, Pleasant, Eventful, Befinden) schon als eigene Spalten sichtbar.
 
 ## Wie die Übertragung funktioniert
@@ -106,7 +120,7 @@ ISO/TS 12913-2 verlangt zu jeder Bewertung eine kalibrierte Messung, möglichst 
 
 - Angaben zum Befinden können Gesundheitsdaten nach Art. 9 DSGVO berühren. Die App holt deshalb eine ausdrückliche Einwilligung ein, inklusive Bestätigung „ab 18 Jahren“. Ergänzend nötig: verlinkte Datenschutzhinweise (`privacyUrl`), ein Eintrag im Verarbeitungsverzeichnis und gegebenenfalls die oder der Datenschutzbeauftragte.
 - Microsoft 365 (Geschäftskonto mit Sitz in der EU) speichert und verarbeitet die Daten innerhalb der EU-Datengrenze; der Auftragsverarbeitungsvertrag ist Teil der Microsoft-Vertragsbedingungen. Microsoft nennt Ausnahmen, etwa Fernzugriffe bei Störungen.
-- Befragung und Admin-Seite laden nichts von Drittanbietern. Auf dem Gerät speichert die Befragung nur den laufenden Entwurf und noch nicht gesendete Antworten.
+- Die Befragung lädt nichts von Drittanbietern. Die Admin-Seite lädt für die soundscapy-Auswertung Programmcode von cdn.jsdelivr.net; dabei wird die IP-Adresse der Studienleitung übertragen, aber keine Antworten. Auf dem Gerät speichert die Befragung nur den laufenden Entwurf und noch nicht gesendete Antworten.
 - GitHub Pages protokolliert technisch bedingt IP-Adressen beim Abruf der Seite.
 - Die Flow-Adresse steht öffentlich in `config.js`. Wer sie kennt, kann Zeilen anlegen, aber nichts lesen. Bei Missbrauch den Auslöser im Flow neu erzeugen und die neue Adresse eintragen.
 
