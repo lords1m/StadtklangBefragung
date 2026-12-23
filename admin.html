@@ -28,12 +28,12 @@ button{cursor:pointer}
 #top h1{font-size:clamp(26px,6vw,38px);font-weight:800}
 #top p{margin:0;opacity:.9;font-size:15px}
 nav.jump{display:flex;gap:18px;flex-wrap:wrap;margin-top:4px}
-nav.jump a{color:inherit;font-weight:600;font-size:15px}
+nav.jump a{display:inline-block;padding:10px 0;margin:-6px 0;color:inherit;font-weight:600;font-size:15px}
 </style>
 <header id="top"><div class="wrap">
   <h1>Konfiguration und Auswertung</h1>
   <p>Soundscape-Befragung · nur für die Studienleitung</p>
-  <nav class="jump"><a href="#konfig">Konfiguration</a><a href="#qr">QR-Codes</a><a href="#daten">Daten</a><a href="#stats">Auswertung</a><a href="#sspy">soundscapy</a></nav>
+  <nav class="jump"><a href="#konfig">Konfiguration</a><a href="#qr">QR-Codes</a><a href="#daten">Daten</a><a href="#stats">Auswertung</a><a href="#sspy" id="navSspy" hidden>soundscapy</a></nav>
 </div></header>
 
 <style>
@@ -49,7 +49,7 @@ h3{font-size:17px;margin:18px 0 8px}
 .btns{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
 .stat{font-size:15px;color:var(--mut);margin:8px 0 0}
 .err{color:var(--acc);font-weight:600}
-label.f{display:grid;gap:4px;font-weight:600;font-size:15px}
+label.f{display:grid;gap:4px;align-content:start;font-weight:600;font-size:15px}
 .f input,.f select,textarea{width:100%;min-height:46px;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);font-size:16px;font-weight:400}
 .f small{font-weight:400;color:var(--mut);font-size:13px}
 .chk{display:flex;gap:10px;align-items:flex-start;font-size:15px}
@@ -58,6 +58,8 @@ label.f{display:grid;gap:4px;font-weight:600;font-size:15px}
 pre{background:var(--soft);border-radius:12px;padding:14px;overflow-x:auto;font-size:13px;margin:12px 0 0;max-height:340px}
 .pts{display:grid;gap:8px}
 [hidden]{display:none!important}
+#file{width:100%;max-width:100%;min-height:46px;font-size:16px}
+#file::file-selector-button{font:inherit;font-weight:600;min-height:44px;padding:8px 14px;margin-inline-end:12px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);color:inherit;cursor:pointer}
 .pt{display:grid;grid-template-columns:minmax(0,7em) minmax(0,1fr) 44px;gap:8px;align-items:center}
 .pt .x{min-height:44px;padding:0;font-size:18px;line-height:1}
 .pt input{min-height:44px;padding:8px 10px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);font-size:16px}
@@ -76,22 +78,14 @@ a{color:var(--brand)}
   <label class="f">Name der Studie<input id="c_study" autocomplete="off"></label>
   <label class="f">Verantwortlich / Kontakt<input id="c_contact" autocomplete="off"><small>Erscheint in der Einwilligung.</small></label>
   <label class="f">Link zu den Datenschutzhinweisen<input id="c_privacyUrl" inputmode="url" placeholder="https://…" autocomplete="off"></label>
-  <label class="f">Erhebungsphase (Standard)<select id="c_phase"><option value="bestand">Bestandsaufnahme</option><option value="vorher">Vorher (vor Maßnahme)</option><option value="nachher">Nachher (nach Maßnahme)</option></select><small>Per QR-Link pro Aushang überschreibbar.</small></label>
+  <label class="f">Erhebungsphase (Standard)<select id="c_phase"><option value="bestand">Bestandsaufnahme</option><option value="vorher">Vorher (vor Maßnahme)</option><option value="nachher">Nachher (nach Maßnahme)</option></select><small>Kann im QR-Link je Aushang abweichen.</small></label>
   <label class="f">Mindest-Hördauer (Sekunden)<input id="c_minListen" type="number" min="5" max="600" step="5" inputmode="numeric"><small>Teilnehmende können sie nicht ändern.</small></label>
-  <label class="f">Eindruck der Geräuschumgebung<select id="c_paqMode"><option value="slider">Vier Schieberegler (je zwei Einzelskalen)</option><option value="iso">Acht Einzelskalen nach DIN ISO/TS 12913-2</option></select></label>
+  <label class="f">Eindruck der Geräuschumgebung<select id="c_paqMode"><option value="slider">Vier Schieberegler</option><option value="iso">Acht Einzelskalen (DIN)</option></select><small>Ein Regler zählt als zwei Einzelskalen. Wortgetreu nach DIN ISO/TS 12913-2 sind nur die Einzelskalen.</small></label>
  </div>
  <div class="grid2" style="margin-top:14px">
   <label class="chk"><input type="checkbox" id="c_who5"><span>WHO-5-Wohlbefinden abfragen (letzte zwei Wochen)</span></label>
-  <label class="chk"><input type="checkbox" id="c_ssid"><span>SSID-Zusatzfragen (Lautstärke, Wiederbesuch)</span></label>
+  <label class="chk"><input type="checkbox" id="c_ssid"><span>Zusatzfragen zu Lautstärke und Wiederkommen</span></label>
   <label class="chk"><input type="checkbox" id="c_level"><span>Vereinfachte Pegelmessung beim Hinhören (Mikrofon, freiwillig)</span></label>
- </div>
- <h3>Pegel kalibrieren</h3>
- <p class="stat" style="margin:-4px 0 10px">Ohne Kalibrierung sind die Pegel nur grobe Schätzwerte. Diese Seite auf einem Handy öffnen, das Handy neben einen Schallpegelmesser halten und bei gleichmäßigem Geräusch 30 Sekunden messen. Dann den LAeq des Pegelmessers eintragen. Am besten mehrere Geräte je System messen und den Mittelwert verwenden.</p>
- <div class="btns"><button class="btn sm" id="calGo">30 Sekunden messen</button><span class="stat" id="calState" role="status" style="margin:0"></span></div>
- <div class="grid2" style="margin-top:14px">
-  <label class="f">LAeq des Schallpegelmessers (dB)<input id="calRef" type="number" step="0.1" inputmode="decimal"><small id="calOut">Zuerst messen.</small></label>
-  <label class="f">Kalibrierwert iPhone (dB)<input id="c_offsetIos" type="number" step="0.1" inputmode="decimal" placeholder="unkalibriert"></label>
-  <label class="f">Kalibrierwert Android (dB)<input id="c_offsetAndroid" type="number" step="0.1" inputmode="decimal" placeholder="unkalibriert"></label>
  </div>
  <h3>Messpunkte</h3>
  <p class="stat" style="margin:-4px 0 10px">Kürzel nur aus Kleinbuchstaben, Ziffern und Bindestrich; es steht im QR-Link (<code>?ort=mp1</code>). Kürzel nach Beginn der Erhebung nicht mehr ändern.</p>
@@ -100,8 +94,18 @@ a{color:var(--brand)}
  <h3>Speicherung (Power Automate → Excel)</h3>
  <label class="f">HTTP-Adresse des Flows<input id="c_flowUrl" inputmode="url" placeholder="https://…" autocomplete="off" spellcheck="false"><small>Im Flow beim Auslöser „Wenn eine HTTP-Anforderung empfangen wird“ nach dem Speichern kopieren. Wer die Adresse kennt, kann Zeilen anlegen, aber nichts lesen.</small></label>
  <div class="btns"><button class="btn sm" id="testSend">Testeintrag senden</button><span class="stat" id="testState" style="margin:0"></span></div>
+ <h3>Pegel kalibrieren</h3>
+ <p class="stat" style="margin:-4px 0 10px">Ohne Kalibrierung sind die Pegel nur grobe Schätzwerte. Diese Seite auf einem Handy öffnen, das Handy neben einen Schallpegelmesser halten und bei gleichmäßigem Geräusch 30 Sekunden messen. Dann den LAeq des Pegelmessers eintragen. Am besten mehrere Geräte je System messen und den Mittelwert verwenden.</p>
+ <div class="btns"><button class="btn sm" id="calGo">30 Sekunden messen</button><span class="stat" id="calState" role="status" style="margin:0"></span></div>
+ <div class="grid2" style="margin-top:14px">
+  <label class="f">LAeq des Schallpegelmessers (dB)<input id="calRef" type="number" step="0.1" inputmode="decimal" disabled><small id="calOut">Zuerst messen.</small></label>
+  <label class="f">Kalibrierwert iPhone (dB)<input id="c_offsetIos" type="number" step="0.1" inputmode="decimal" placeholder="unkalibriert"></label>
+  <label class="f">Kalibrierwert Android (dB)<input id="c_offsetAndroid" type="number" step="0.1" inputmode="decimal" placeholder="unkalibriert"></label>
+ </div>
+ <div class="btns"><button class="btn sm" id="calUse" hidden>Kalibrierwert übernehmen</button></div>
  <p class="stat" id="cfgCheck"></p>
- <h3>config.js</h3>
+ <h3>Einstellungen veröffentlichen (config.js)</h3>
+ <p class="stat err" id="cfgDirty" hidden>Ihre Änderungen sind noch nicht veröffentlicht. Kopieren Sie den Text und speichern Sie ihn auf GitHub.</p>
  <pre id="cfgOut"></pre>
  <div class="btns"><button class="btn pri" id="cfgCopy">Kopieren</button><button class="btn" id="cfgDl">Herunterladen</button><a class="btn" id="cfgGh" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center" hidden>config.js auf GitHub bearbeiten</a></div>
  <p class="stat">Auf GitHub: Datei öffnen → Stift-Symbol → gesamten Inhalt ersetzen → „Commit changes“.</p>
@@ -116,9 +120,10 @@ a{color:var(--brand)}
 .qr code{font-size:13px;overflow-wrap:anywhere;color:var(--mut)}
 .qr .ask{display:none}
 @media print{
- body *{visibility:hidden}
- #qrs,#qrs *{visibility:visible}
- #qrs{position:absolute;inset:0;display:block;margin:0}
+ #top,main section:not(#qr),#stats,#sspy,#toast,#qr>:not(#qrs){display:none!important}
+ main{padding:0}main .wrap{max-width:none;padding:0}#qr{margin:0}
+ #qrs{display:block;margin:0}
+ .qr:last-child{break-after:auto!important}
  .qr{break-after:page;border:0;min-height:95vh;align-content:center;gap:18px}
  .qr .code{max-width:12cm;padding:0}
  .qr b{font-size:28pt}
@@ -133,6 +138,7 @@ a{color:var(--brand)}
   <label class="f">Erhebungsphase im Link<select id="qphase"><option value="">wie in der Konfiguration</option><option value="bestand">Bestandsaufnahme</option><option value="vorher">Vorher (vor Maßnahme)</option><option value="nachher">Nachher (nach Maßnahme)</option></select></label>
  </div>
  <div class="btns"><button class="btn" id="print">Drucken</button></div>
+ <p class="stat err" id="qrDirty" hidden>Es gibt unveröffentlichte Änderungen. Neue Messpunkte funktionieren im QR-Code erst, wenn config.js auf GitHub gespeichert ist.</p>
  <div class="qrs" id="qrs"></div>
 </section>
 
@@ -206,20 +212,23 @@ function problems(){const p=[],ids=new Set();cfg.points.forEach((x,i)=>{if(!/^[a
  if(cfg.flowUrl&&!/^https:\/\/\S+$/.test(cfg.flowUrl))p.push('Die Flow-Adresse muss mit https:// beginnen.');
  return p}
 function cfgText(){const o={...cfg};delete o.supabaseUrl;delete o.supabaseKey;delete o.table;return'// Konfiguration der Soundscape-Befragung.\n// Am einfachsten mit admin.html bearbeiten und hier einfügen.\nwindow.SSQ_CONFIG = '+JSON.stringify(o,null,2)+';\n'}
-function update(){readForm();const p=problems();$('cfgCheck').innerHTML=p.length?p.map(x=>`<span class="err">${esc(x)}</span>`).join('<br>'):(cfg.flowUrl?(/sig=/.test(cfg.flowUrl)?'Konfiguration vollständig.':'Konfiguration vollständig. Hinweis: Die Flow-Adresse enthält keine Signatur (sig=). Ist beim Auslöser „Jeder“ eingestellt?'):'Ohne Flow-Adresse läuft die Befragung im Testmodus und überträgt nichts.');
+let liveCfg=null;
+function hinweise(){const h=[];if(!cfg.contact||cfg.contact===DEF.contact)h.push('Kontakt ist noch ein Platzhalter und erscheint so in der Einwilligung.');if(!cfg.privacyUrl)h.push('Link zu den Datenschutzhinweisen fehlt.');if(cfg.points.some(p=>/^Messpunkt \d+$/.test(p.name)))h.push('Mindestens ein Messpunkt hat noch einen Platzhalter-Namen.');return h}
+function update(){readForm();const p=problems(),neu=liveCfg!=null&&liveCfg!==cfgText();$('cfgDirty').hidden=!neu;$('qrDirty').hidden=!neu;$('cfgCheck').innerHTML=p.length?p.map(x=>`<span class="err">${esc(x)}</span>`).join('<br>'):hinweise().map(x=>`<span class="err">${esc(x)}</span><br>`).join('')+(cfg.flowUrl?(/sig=/.test(cfg.flowUrl)?'Konfiguration vollständig.':'Konfiguration vollständig. Hinweis: Die Flow-Adresse enthält keine Signatur (sig=). Ist beim Auslöser „Jeder“ eingestellt?'):'Ohne Flow-Adresse läuft die Befragung im Testmodus und überträgt nichts.');
  $('cfgOut').textContent=cfgText();$('cfgCopy').disabled=$('cfgDl').disabled=p.length>0;renderQR()}
-async function loadCfg(){try{const r=await fetch('config.js',{cache:'no-store'});if(!r.ok)throw 0;const t=await r.text(),j=JSON.parse(t.slice(t.indexOf('{'),t.lastIndexOf('}')+1));cfg={...JSON.parse(JSON.stringify(DEF)),...j};cfg.points=Array.isArray(j.points)?j.points.map(p=>({id:String(p.id||''),name:String(p.name||'')})):DEF.points;$('cfgState').textContent='Aktuelle config.js geladen.'}
+async function loadCfg(){try{const r=await fetch('config.js',{cache:'no-store'});if(!r.ok)throw 0;const t=await r.text(),j=JSON.parse(t.slice(t.indexOf('{'),t.lastIndexOf('}')+1));cfg={...JSON.parse(JSON.stringify(DEF)),...j};cfg.points=Array.isArray(j.points)?j.points.map(p=>({id:String(p.id||''),name:String(p.name||'')})):DEF.points;$('cfgState').textContent='Die Einstellungen der laufenden Befragung sind geladen.';fillForm();liveCfg=cfgText();update();return}
  catch(e){$('cfgState').textContent='config.js konnte nicht geladen werden (z. B. lokal geöffnet). Es werden Standardwerte gezeigt.'}fillForm()}
 const gh=(()=>{const m=location.hostname.match(/^([^.]+)\.github\.io$/);if(!m)return null;const repo=location.pathname.split('/').filter(Boolean)[0];return repo?`https://github.com/${m[1]}/${repo}/edit/main/config.js`:null})();
 if(gh){$('cfgGh').href=gh;$('cfgGh').hidden=false}
 
 /* ================= Pegel kalibrieren ================= */
 let calRaw=null;
-function calShow(){const v=parseFloat($('calRef').value);$('calOut').textContent=calRaw==null?'Zuerst messen.':isFinite(v)?`Kalibrierwert für dieses Gerät (${{ios:'iPhone',android:'Android',andere:'anderes System'}[Pegel.system()]}): ${(v-calRaw).toFixed(1).replace('.',',')} dB`:'Jetzt den Vergleichswert eintragen.'}
+function calShow(){const v=parseFloat($('calRef').value);$('calRef').disabled=calRaw==null;$('calUse').hidden=calRaw==null||!isFinite(v)||Pegel.system()==='andere';$('calOut').textContent=calRaw==null?'Zuerst messen.':isFinite(v)?`Kalibrierwert für dieses Gerät (${{ios:'iPhone',android:'Android',andere:'anderes System'}[Pegel.system()]}): ${(v-calRaw).toFixed(1).replace('.',',')} dB`:'Jetzt den Vergleichswert eintragen.'}
 $('calRef').addEventListener('input',calShow);
+$('calUse').addEventListener('click',()=>{const f=$(Pegel.system()==='ios'?'c_offsetIos':'c_offsetAndroid');f.value=(parseFloat($('calRef').value)-calRaw).toFixed(1);update();toast('Übernommen. Jetzt noch config.js auf GitHub speichern.')});
 $('calGo').addEventListener('click',async()=>{const b=$('calGo'),st=$('calState');b.disabled=true;calRaw=null;calShow();st.textContent='Bitte Mikrofon erlauben …';
  try{const m=await Pegel.starte({});for(let i=30;i>0;i--){st.textContent=`Messung läuft, noch ${i} s. Handy nicht berühren.`;await new Promise(r=>setTimeout(r,1000))}
-  const e=m.stopp();if(e.lvl_status!=='ok')st.textContent=`Messung nicht brauchbar (${e.lvl_status}). Bitte wiederholen.`;else{calRaw=e.lvl_laeq-e.lvl_offset;st.textContent=`Fertig: ${num(calRaw,1)} dB re Vollaussteuerung.${e.lvl_dsp?' Achtung: Der Browser verändert das Mikrofonsignal; der Wert ist unsicher.':''}`}}
+  const e=m.stopp();if(e.lvl_status!=='ok')st.textContent=`Messung nicht brauchbar (${{zu_viel_getippt:'Handy berührt',uebersteuert:'zu laut für das Mikrofon',stumm:'kein Signal',unterbrochen:'unterbrochen'}[e.lvl_status]||'zu kurz'}). Bitte wiederholen.`;else{calRaw=e.lvl_laeq-e.lvl_offset;st.textContent=`Fertig: ${num(calRaw,1)} dB re Vollaussteuerung.${e.lvl_dsp?' Achtung: Der Browser verändert das Mikrofonsignal; der Wert ist unsicher.':''}`}}
  catch(e){st.textContent=e.status==='abgelehnt'?'Das Mikrofon ist nicht erlaubt.':'Dieses Gerät kann hier nicht messen.'}
  b.disabled=false;calShow()});
 
@@ -257,13 +266,13 @@ function parseCSV(t){t=t.replace(/^\ufeff/,'');const nl=t.indexOf('\n'),first=nl
 function conv(v,d){if(v==null)return null;v=String(v).trim();if(v==='')return null;const n=d===';'?v.replace(',','.'):v;if(/^-?\d+(\.\d+)?$/.test(n))return+n;if(v==='true')return true;if(v==='false')return false;return v}
 function fromRow(o){let r={};if(o.data!=null){let x=o.data;if(typeof x==='string'){try{x=JSON.parse(x)}catch(e){x=null}}if(x&&typeof x==='object')r={...x}}
  for(const k of['id','point','phase','status','created_at'])if(o[k]!=null&&r[k]==null)r[k]=o[k];if(o.data==null)Object.assign(r,o);return r}
-function setData(recs,label){recs=recs.filter(r=>r&&(r.id||r.paq_pleasant!=null||r.mood!=null));const m=new Map();recs.forEach((r,i)=>m.set(r.id||'row'+i,r));
+function setData(recs,label){recs=recs.filter(r=>r&&r.status!=='test'&&(r.id||r.paq_pleasant!=null||r.mood!=null));const m=new Map();recs.forEach((r,i)=>m.set(r.id||'row'+i,r));
  data=[...m.values()].map(derive);sample=false;filter='';pfilter='';renderStats();soundscapy();toast(`${data.length} Antworten ${label}.`);$('stats').scrollIntoView({behavior:'smooth'})}
 function loadText(text,name){let recs;if(/^\s*[\[{]/.test(text)){let j=JSON.parse(text);if(!Array.isArray(j))j=j.rows||j.data||[j];recs=j.map(fromRow)}
  else{const{rows,d}=parseCSV(text),h=rows[0].map(x=>x.trim());recs=rows.slice(1).map(r=>{const o={};h.forEach((k,i)=>{o[k]=k==='data'?r[i]:conv(r[i],d)});return fromRow(o)})}
  setData(recs,`aus „${name}“ geladen`);$('loadState').textContent=`${data.length} Antworten aus „${name}“.`}
-async function readFile(f){if(!f)return;try{if(/\.xlsx$/i.test(f.name)){const recs=await readXlsx(await f.arrayBuffer());setData(recs.map(fromRow).filter(r=>r.status!=='test'),`aus „${f.name}“ geladen`);$('loadState').textContent=`${data.length} Antworten aus „${f.name}“ (Testeinträge ausgeblendet).`}else loadText(await f.text(),f.name)}catch(e){$('loadState').textContent='Die Datei konnte nicht gelesen werden: '+(e.message||e)}}
-$('file').addEventListener('change',e=>readFile(e.target.files[0]));
+async function readFile(f){if(!f)return;try{if(/\.xlsx$/i.test(f.name)){const recs=await readXlsx(await f.arrayBuffer());setData(recs.map(fromRow),`aus „${f.name}“ geladen`);$('loadState').textContent=`${data.length} Antworten aus „${f.name}“ (Testeinträge ausgeblendet).`}else loadText(await f.text(),f.name)}catch(e){$('loadState').textContent='Die Datei konnte nicht gelesen werden: '+(e.message||e)}}
+$('file').addEventListener('change',e=>{readFile(e.target.files[0]);e.target.value=''});
 
 /* Excel (.xlsx) ohne Bibliothek lesen: ZIP-Verzeichnis, Entpacken mit DecompressionStream, XML mit DOMParser */
 async function readXlsx(buf){const u8=new Uint8Array(buf),dv=new DataView(buf),td=new TextDecoder();let e=u8.length-22;while(e>=0&&dv.getUint32(e,true)!==0x06054b50)e--;if(e<0)throw new Error('keine XLSX-Datei');
@@ -306,7 +315,7 @@ function renderSspy(e){sspyTeile=e.teile;const pc=x=>x==null?'–':Math.round(x*
  $('sspyState').textContent=e.teile.length?`Berechnet mit soundscapy ${e.version}.`:'Keine Antworten mit Angaben zum Eindruck der Geräuschumgebung.';
  $('sspyOut').innerHTML=e.teile.map((t,i)=>`<h3>${esc(t.titel)}</h3><p class="stat">${t.n} Antworten ausgewertet, ${t.ausgeschlossen} unvollständig oder unplausibel.${t.quelle==='regler'?' Jeder Regler zählt als zwei Einzelskalen; die Werte sind abgeleitet, nicht einzeln erfragt.':''}</p>
  ${t.n?`<div class="scroll"><img class="sspy-img" style="min-width:${300*Math.min(3,new Set(t.kennwerte.map(k=>k.Ort)).size)}px" alt="Verteilung von ISOPleasant und ISOEventful je Messpunkt; Werte in der folgenden Tabelle" src="data:image/png;base64,${t.bild}"></div>
- <table class="stack"><thead><tr><th>Messpunkt</th><th>Phase</th><th>n</th><th>Median Pleasant</th><th>Median Eventful</th><th>lebendig</th><th>ruhig</th><th>chaotisch</th><th>eintönig</th></tr></thead><tbody>${t.kennwerte.map(k=>`<tr><td>${esc(k.Ort)}</td><td>${esc(k.Phase)}</td><td>${k.n}${k.n<e.min_n?' (zu wenig)':''}</td><td>${num(k.Pleasant_Median)}</td><td>${num(k.Eventful_Median)}</td><td>${pc(k.Anteil_lebendig)}</td><td>${pc(k.Anteil_ruhig)}</td><td>${pc(k.Anteil_chaotisch)}</td><td>${pc(k.Anteil_eintoenig)}</td></tr>`).join('')}</tbody></table>
+ <table class="stack"><thead><tr><th>Messpunkt</th><th>Phase</th><th>n</th><th>Median ISOPleasant</th><th>Median ISOEventful</th><th>lebendig</th><th>ruhig</th><th>chaotisch</th><th>eintönig</th></tr></thead><tbody>${t.kennwerte.map(k=>`<tr><td>${esc(k.Ort)}</td><td>${esc(k.Phase)}</td><td>${k.n}${k.n<e.min_n?' (zu wenig)':''}</td><td>${num(k.Pleasant_Median)}</td><td>${num(k.Eventful_Median)}</td><td>${pc(k.Anteil_lebendig)}</td><td>${pc(k.Anteil_ruhig)}</td><td>${pc(k.Anteil_chaotisch)}</td><td>${pc(k.Anteil_eintoenig)}</td></tr>`).join('')}</tbody></table>
  <div class="btns"><button class="btn" data-sspy="csv" data-i="${i}">Kennwerte als CSV</button><button class="btn" data-sspy="png" data-i="${i}">Diagramm als PNG</button></div>`:''}`).join('')
  +(e.teile.some(t=>t.n)?`<p class="stat">„Zu wenig“ heißt: weniger als ${e.min_n} Antworten in der Gruppe. Flächen erscheinen erst ab 30 Antworten je Gruppe und umfassen die dichteste Hälfte der Verteilung.</p>`:'')}
 $('sspy').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;if(b.id==='sspyAgain'){soundscapy();return}const t=sspyTeile[b.dataset.i];if(!t)return;
@@ -315,7 +324,7 @@ $('sspy').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!
 
 /* ================= Auswertung ================= */
 function pearson(x,y){const n=x.length;if(n<3)return null;const mx=mean(x),my=mean(y);let a=0,b=0,c=0;for(let i=0;i<n;i++){a+=(x[i]-mx)*(y[i]-my);b+=(x[i]-mx)**2;c+=(y[i]-my)**2}return b&&c?a/Math.sqrt(b*c):null}
-function renderStats(){const el=$('stats');const all=sample?sampleData():data;
+function renderStats(){const el=$('stats');const all=sample?sampleData():data;$('navSspy').hidden=!all.length;if(sample)$('loadState').textContent='Beispieldaten werden angezeigt.';else if($('loadState').textContent.startsWith('Beispiel'))$('loadState').textContent=data.length?`${data.length} geladene Antworten werden angezeigt.`:'Noch keine Daten geladen.';
  if(!all.length){el.innerHTML='<section><h2>Auswertung</h2><p class="lead">Noch keine Daten. Oben die Excel-Datei laden oder Beispieldaten ansehen.</p></section>';return}
  const points=[...new Set(all.map(r=>r._pt))].sort(),phases=[...new Set(all.map(r=>r._ph).filter(Boolean))],rows=all.filter(r=>(!filter||r._pt===filter)&&(!pfilter||r._ph===pfilter)),valid=rows.filter(r=>r.iso_pleasant!=null);
  const lvl=p=>{const a=all.filter(r=>r._pt===p&&r.lvl_status==='ok'&&(!pfilter||r._ph===pfilter)).map(r=>r.lvl_laeq);return a.length?`${num(median(a),0)} dB (${a.length})`:'–'};
@@ -324,15 +333,15 @@ function renderStats(){const el=$('stats');const all=sample?sampleData():data;
  const bar=(v,c)=>v==null?'<div class="tr"></div>':`<div class="tr"><i style="background:${c};${v>=0?`left:50%;width:${Math.min(50,v*50)}%`:`right:50%;width:${Math.min(50,-v*50)}%`}"></i></div>`;
  const quotes=rows.filter(r=>r.listen_desc).slice(-6).reverse(),ls=mean(rows.filter(r=>r.listen_sec>0).map(r=>r.listen_sec));
  el.innerHTML=`${sample?'<p class="banner">Beispieldaten – erfunden, nur zur Vorschau. <button class="link" id="demoOff">Ausblenden</button></p>':''}
- <section><h2>Auswertung</h2><div class="grid2" style="margin-bottom:16px"><label class="f">Messpunkt<select id="flt"><option value="">Alle Messpunkte</option>${points.map(p=>`<option${p===filter?' selected':''}>${esc(p)}</option>`).join('')}</select></label>
+ <section><h2>Auswertung</h2><p class="lead">ISOPleasant reicht von −1 (störend) bis +1 (angenehm), ISOEventful von −1 (ereignisarm) bis +1 (ereignisreich). Ø ist der Mittelwert, n die Zahl der Antworten.</p><div class="grid2" style="margin-bottom:16px"><label class="f">Messpunkt<select id="flt"><option value="">Alle Messpunkte</option>${points.map(p=>`<option${p===filter?' selected':''}>${esc(p)}</option>`).join('')}</select></label>
  ${phases.length>1?`<label class="f">Erhebungsphase<select id="pflt"><option value="">Alle Phasen</option>${phases.map(p=>`<option${p===pfilter?' selected':''}>${esc(p)}</option>`).join('')}</select></label>`:''}</div>
- <div class="kpis"><div><b>${rows.length}</b><span>Antworten</span></div><div><b>${num(mean(rows.filter(r=>r.wb_index!=null).map(r=>r.wb_index)),0)}</b><span>Ø Befindlichkeitsindex (0–100)</span></div><div><b>${num(mean(valid.map(r=>r.iso_pleasant)))}</b><span>Ø ISOPleasant</span></div><div><b>${rr==null?'–':num(rr)}</b><span>Korrelation Befinden ↔ Pleasantness (r)</span></div><div><b>${ls==null?'–':num(ls,0)+' s'}</b><span>Ø Hördauer</span></div></div></section>
+ <div class="kpis"><div><b>${rows.length}</b><span>Antworten</span></div><div><b>${num(mean(rows.filter(r=>r.wb_index!=null).map(r=>r.wb_index)),0)}</b><span>Ø Befindlichkeitsindex (0–100)</span></div><div><b>${num(mean(valid.map(r=>r.iso_pleasant)))}</b><span>Ø ISOPleasant</span></div><div><b>${rr==null?'–':num(rr)}</b><span>Zusammenhang Befinden und ISOPleasant (r, −1 bis +1)</span></div><div><b>${ls==null?'–':num(ls,0)+' s'}</b><span>Ø Hördauer</span></div></div></section>
  <section class="duo"><div><h2>Wahrnehmung nach Befinden</h2><p class="lead">Jeder Punkt ist eine Antwort, Ringe sind Gruppenmittel. Gut ab ${CUT.good}, schlecht unter ${CUT.bad} Indexpunkten.</p>
  <svg id="plot" role="img" aria-label="Streudiagramm ISOPleasant gegen ISOEventful"></svg><div class="keys">${groups.map(g=>`<span><i style="background:${COL[g.g]}"></i>Befinden ${g.g} (${g.n})</span>`).join('')}</div></div>
  <div><h2>Gruppenmittel</h2><h3>Ø ISOPleasant</h3><div class="bars">${groups.map(g=>`<div class="bar"><span>${g.g} (${g.n})</span>${bar(g.p,COL[g.g])}<em>${num(g.p)}</em></div>`).join('')}</div>
  <h3 style="margin-top:0">Ø ISOEventful</h3><div class="bars">${groups.map(g=>`<div class="bar"><span>${g.g} (${g.n})</span>${bar(g.e,COL[g.g])}<em>${num(g.e)}</em></div>`).join('')}</div>
  ${quotes.length?`<h3>Neueste Hörbeschreibungen</h3>${quotes.map(()=>`<p class="quote"></p>`).join('')}`:''}</div></section>
- <section><h2>Je Messpunkt</h2><table class="stack"><thead><tr><th>Messpunkt</th><th>n</th><th>Ø Pleasant</th><th>Ø Eventful</th><th>LAeq geschätzt (Median, n)</th><th>Ø Pleasant bei gutem Befinden</th><th>Ø Pleasant bei schlechtem Befinden</th></tr></thead><tbody>
+ <section><h2>Je Messpunkt</h2><table class="stack"><thead><tr><th>Messpunkt</th><th>n</th><th>Ø ISOPleasant</th><th>Ø ISOEventful</th><th>Pegel LAeq, geschätzt (Zahl der Messungen)</th><th>Ø ISOPleasant bei gutem Befinden</th><th>Ø ISOPleasant bei schlechtem Befinden</th></tr></thead><tbody>
  ${points.map(p=>{const s=all.filter(r=>r._pt===p&&r.iso_pleasant!=null&&(!pfilter||r._ph===pfilter)),g=c=>mean(s.filter(r=>r.wb_cat===c).map(r=>r.iso_pleasant));return`<tr><td>${esc(p)}</td><td>${s.length}</td><td>${num(mean(s.map(r=>r.iso_pleasant)))}</td><td>${num(mean(s.map(r=>r.iso_eventful)))}</td><td>${lvl(p)}</td><td>${num(g('gut'))}</td><td>${num(g('schlecht'))}</td></tr>`}).join('')}</tbody></table>${all.some(r=>r.lvl_status==='ok')?`<p class="stat">Pegel stammen aus den Smartphones der Teilnehmenden und sind orientierende Schätzwerte.${all.some(r=>r.lvl_status==='ok'&&!r.lvl_cal)?' Mindestens ein Teil ist unkalibriert; Abweichungen von 10 dB und mehr sind möglich.':''}</p>`:''}</section>
  ${prepost(all)}
  <section><h2>Export</h2><p class="lead">Alle Antworten als flache Tabelle mit Rohwerten und berechneten Kennwerten, Semikolon-getrennt mit Dezimalkomma (öffnet direkt in Excel).</p>
@@ -343,7 +352,7 @@ function renderStats(){const el=$('stats');const all=sample?sampleData():data;
 
 function prepost(all){const V=PH.vorher,N=PH.nachher,ok=all.filter(r=>r.iso_pleasant!=null);if(!ok.some(r=>r._ph===V)||!ok.some(r=>r._ph===N))return'';
  const pts=[...new Set(ok.map(r=>r._pt))].sort(),sg=x=>x==null?'–':(x>0?'+':'')+num(x),arrow=(a,b,d=2)=>`${num(a,d)} → ${num(b,d)}`;
- return`<section><h2>Vorher / Nachher</h2><p class="lead">Wirkung einer Maßnahme je Messpunkt. Unterscheidet sich das Befinden der Befragten zwischen den Phasen deutlich, kann es den Unterschied mit erklären.</p><table class="stack"><thead><tr><th>Messpunkt</th><th>n vorher / nachher</th><th>Ø Pleasant</th><th>Δ Pleasant</th><th>Δ Eventful</th><th>Ø Befinden</th></tr></thead><tbody>
+ return`<section><h2>Vorher / Nachher</h2><p class="lead">Wirkung einer Maßnahme je Messpunkt. Unterscheidet sich das Befinden der Befragten zwischen den Phasen deutlich, kann es den Unterschied mit erklären.</p><table class="stack"><thead><tr><th>Messpunkt</th><th>n vorher / nachher</th><th>Ø ISOPleasant</th><th>Änderung ISOPleasant</th><th>Änderung ISOEventful</th><th>Ø Befinden (0–100)</th></tr></thead><tbody>
  ${pts.map(p=>{const a=ok.filter(r=>r._pt===p&&r._ph===V),b=ok.filter(r=>r._pt===p&&r._ph===N);if(!a.length||!b.length)return'';const m=(s,k)=>mean(s.filter(r=>r[k]!=null).map(r=>r[k])),pa=m(a,'iso_pleasant'),pb=m(b,'iso_pleasant');
   return`<tr><td>${esc(p)}</td><td>${a.length} / ${b.length}</td><td>${arrow(pa,pb)}</td><td>${sg(pb-pa)}</td><td>${sg(m(b,'iso_eventful')-m(a,'iso_eventful'))}</td><td>${arrow(m(a,'wb_index'),m(b,'wb_index'),0)}</td></tr>`}).join('')}</tbody></table></section>`}
 
@@ -367,7 +376,7 @@ document.addEventListener('input',e=>{const t=e.target;if(t.dataset.pi!=null){cf
  else if(t.id?.startsWith('c_')||t.id==='base')update()});
 document.addEventListener('change',e=>{const t=e.target;if(t.id?.startsWith('c_')||t.id==='qphase')update();else if(t.id==='flt'){filter=t.value;renderStats()}else if(t.id==='pflt'){pfilter=t.value;renderStats()}});
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
- if(b.id==='addPt'){const n=cfg.points.length+1;cfg.points.push({id:'mp'+n,name:'Messpunkt '+n});renderPts();update()}
+ if(b.id==='addPt'){let n=1;while(cfg.points.some(p=>p.id==='mp'+n))n++;cfg.points.push({id:'mp'+n,name:'Messpunkt '+n});renderPts();update()}
  else if(b.dataset.del!=null){cfg.points.splice(+b.dataset.del,1);renderPts();update()}
  else if(b.id==='testSend')testSend();
  else if(b.id==='cfgCopy')copy(cfgText(),'config.js kopiert.');

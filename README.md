@@ -127,6 +127,7 @@ Beim Hinhören misst das Smartphone den Schallpegel, wenn die Person das Mikrofo
 | `lvl_status` | Bedeutung |
 | --- | --- |
 | `ok` | gültig, geht in die Auswertung ein |
+| `uebersprungen` | Person hat das Hinhören übersprungen |
 | `ohne`, `abgelehnt` | Person hat ohne Mikrofon hingehört oder den Zugriff abgelehnt |
 | `aus`, `nicht_verfuegbar` | in der Konfiguration abgeschaltet oder vom Gerät nicht unterstützt |
 | `zu_viel_getippt`, `zu_kurz` | zu wenig Messzeit ohne Tippen |

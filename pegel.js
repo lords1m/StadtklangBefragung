@@ -27,7 +27,7 @@ window.Pegel = (() => {
     const ruhig = nutz.filter(({ i }) => !gestoert.has(i));
     e.lvl_clean_sec = r1(ruhig.length / 10);
     e.lvl_laeq_all = r1(db(mittel(nutz.map(({ b }) => b[0]))) + offset.wert);
-    const status = bloecke.length / 10 < wandSek * 0.8 ? 'unterbrochen' : nutz.length < MIN_SEK * 10 ? 'zu_kurz' : ruhig.length < MIN_SEK * 10 ? 'zu_viel_getippt' : ruhig.some(({ b }) => b[3] > 0) ? 'uebersteuert' : 'ok';
+    const status = bloecke.length / 10 < wandSek * 0.8 ? 'unterbrochen' : nutz.length < MIN_SEK * 10 ? 'zu_kurz' : ruhig.length < MIN_SEK * 10 ? 'zu_viel_getippt' : ruhig.filter(({ b }) => b[3] > 0).length > ruhig.length * 0.02 ? 'uebersteuert' : 'ok';
     if (ruhig.length) {
       const laf = ruhig.map(({ b }) => db(Math.max(b[2], 1e-14)) + offset.wert);
       e.lvl_laeq = r1(db(mittel(ruhig.map(({ b }) => b[0]))) + offset.wert);

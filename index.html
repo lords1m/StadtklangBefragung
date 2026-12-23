@@ -59,7 +59,9 @@ section{margin:0 0 24px}
 .mrow b{display:block;font-size:17px;margin-bottom:8px}
 .mrow small{font-weight:400;color:var(--mut);font-size:14px}
 .seg{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:5px}
-.seg button{min-height:52px;padding:4px 2px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);font-size:13px;line-height:1.15;hyphens:auto}
+.seg button{overflow-wrap:anywhere;min-height:52px;padding:4px 2px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);font-size:13px;line-height:1.15;hyphens:auto}
+@media(max-width:350px){.seg{gap:3px}.seg button{font-size:11.5px;padding:4px 1px;letter-spacing:-.01em}.scale{gap:4px}}
+.q.miss .qt::after,.mrow.miss b::after{content:" (noch offen)";font-weight:400;font-size:15px}
 .srow{padding:14px 0 6px;border-bottom:1px dashed var(--line)}
 .sl{display:flex;justify-content:space-between;gap:12px;font-size:17px}
 .sl b:last-child{text-align:end}
@@ -116,7 +118,7 @@ a{color:var(--brand)}
 #toast[hidden]{display:none}
 </style>
 <nav id="bar"><div class="wrap"><button id="back">Zurück</button><button id="next">Weiter</button></div></nav>
-<div id="dlg" hidden role="dialog" aria-modal="true"><div><p id="dlgMsg"></p><div class="btns" id="dlgBtns"></div></div></div>
+<div id="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="dlgMsg"><div><p id="dlgMsg"></p><div class="btns" id="dlgBtns"></div></div></div>
 <div id="toast" hidden role="status"></div>
 <script src="config.js"></script>
 <script src="pegel.js"></script>
@@ -198,8 +200,8 @@ const STEPS=[
   {id:'here',type:'col',text:'Wie lange sind Sie heute schon hier?',opts:[[1,'Weniger als 5 Minuten'],[2,'5 bis 15 Minuten'],[3,'15 bis 60 Minuten'],[4,'Länger als eine Stunde']]}]},
  {k:'listen',t:'Bitte hinhören'},
  {k:'src',t:'Geräuschquellen',qs:[{id:'src',type:'matrix',text:'In welchem Ausmaß hören Sie derzeit die folgenden vier Arten von Geräuschen?',cols:SRCS,rows:SRC,legend:'Bitte wählen Sie eine Antwortmöglichkeit je Geräuschart: gar nicht · ein wenig · mäßig · viel · herrscht vollständig vor'}]},
- {k:'paq',t:'Eindruck der Geräuschumgebung',when:()=>CONFIG.paqMode==='slider',qs:[{id:'bp',type:'sliders',text:'Wie empfinden Sie die Geräuschumgebung hier gerade?',rows:BP,legend:'Schieben Sie jeden Regler zu dem Begriff, der besser passt. Die Mitte bedeutet: weder noch.'}]},
- {k:'paq',t:'Eindruck der Geräuschumgebung',when:()=>CONFIG.paqMode!=='slider',qs:[{id:'paq',type:'matrix',text:'In welchem Maße sind Sie für jede der folgenden 8 Skalen damit einverstanden bzw. nicht damit einverstanden, dass die vorliegende Umgebungsgeräuschumgebung Folgendes ist:',cols:AGREE,rows:PAQ.map(([k,l])=>['paq_'+k,l]),pre:true,legend:'Bitte wählen Sie eine Antwortmöglichkeit je Skala: Stimme uneingeschränkt zu · Stimme zu · Stimme weder zu noch nicht zu · Stimme nicht zu · Stimme überhaupt nicht zu'}]},
+ {k:'paq',t:'Eindruck der Geräusch\u00adumgebung',when:()=>CONFIG.paqMode==='slider',qs:[{id:'bp',type:'sliders',text:'Wie empfinden Sie die Geräuschumgebung hier gerade?',rows:BP,legend:'Schieben Sie jeden Regler zu dem Begriff, der besser passt. Die Mitte bedeutet „weder noch“; tippen Sie den Regler auch dann einmal an.'}]},
+ {k:'paq',t:'Eindruck der Geräusch\u00adumgebung',when:()=>CONFIG.paqMode!=='slider',qs:[{id:'paq',type:'matrix',text:'In welchem Maße sind Sie für jede der folgenden 8 Skalen damit einverstanden bzw. nicht damit einverstanden, dass die vorliegende Umgebungsgeräuschumgebung Folgendes ist:',cols:AGREE,rows:PAQ.map(([k,l])=>['paq_'+k,l]),pre:true,legend:'Bitte wählen Sie eine Antwortmöglichkeit je Skala: Stimme uneingeschränkt zu · Stimme zu · Stimme weder zu noch nicht zu · Stimme nicht zu · Stimme überhaupt nicht zu'}]},
  {k:'overall',t:'Gesamturteil',qs:[
   {id:'overall',type:'col',text:'Wie würden Sie insgesamt die vorliegende Umgebungsgeräuschumgebung beschreiben?',opts:[[5,'Sehr gut'],[4,'Gut'],[3,'Weder gut noch schlecht'],[2,'Schlecht'],[1,'Sehr schlecht']]},
   {id:'approp',type:'col',text:'Inwieweit ist die vorliegende Umgebungsgeräuschumgebung dem gegenwärtigen Ort insgesamt angemessen?',opts:[[1,'Gar nicht'],[2,'Nur wenig'],[3,'Mäßig'],[4,'Sehr'],[5,'Völlig']]},
@@ -259,13 +261,13 @@ const steps=()=>STEPS.filter(s=>!s.when||s.when());
 const pressed=(a,b)=>String(a)===String(b)?'true':'false';
 const pointName=()=>POINT?POINT.name:cur?.point==='andere'?(cur.point_other||'anderer Ort'):(CONFIG.points.find(p=>p.id===cur?.point)?.name||'');
 
-function qHTML(q){if(q.when&&!q.when(cur))return'';const v=cur[q.id];let h=`<div class="q" id="q_${q.id}"><p class="qt">${q.text}</p>`;
+function qHTML(q){if(q.when&&!q.when(cur))return'';const v=cur[q.id];let h=`<div class="q" id="q_${q.id}" role="group" aria-labelledby="t_${q.id}"><p class="qt" id="t_${q.id}">${q.text}</p>`;
  if(q.type==='col')h+=`<div class="opts">${q.opts.map(([val,l])=>`<button class="opt${val===-1?' na':''}" data-q="${q.id}" data-v="${esc(val)}" aria-pressed="${pressed(v,val)}">${esc(l)}</button>`).join('')}</div>`;
  else if(q.type==='scale')h+=`<div class="scale" style="--n:${q.n}">${Array.from({length:q.n},(_,i)=>`<button data-q="${q.id}" data-v="${i+1}" aria-pressed="${pressed(v,i+1)}" aria-label="${i+1} von ${q.n}">${i+1}</button>`).join('')}</div><div class="ends"><span>${q.lo}</span><span>${q.hi}</span></div>`;
  else if(q.type==='multi'){const s=cur[q.id]||[];h+=`<div class="opts">${q.opts.map(l=>`<button class="opt" data-q="${q.id}" data-m="${esc(l)}" aria-pressed="${s.includes(l)}">${l}</button>`).join('')}</div>`}
- else if(q.type==='text')h+=q.short?`<label class="f"><input id="f_${q.id}" data-t="${q.id}" maxlength="200" value="${esc(v||'')}" autocomplete="off"></label>`:`<textarea id="f_${q.id}" data-t="${q.id}" maxlength="1000">${esc(v||'')}</textarea>`;
+ else if(q.type==='text')h+=q.short?`<label class="f"><input id="f_${q.id}" aria-labelledby="t_${q.id}" data-t="${q.id}" maxlength="200" value="${esc(v||'')}" autocomplete="off"></label>`:`<textarea id="f_${q.id}" aria-labelledby="t_${q.id}" data-t="${q.id}" maxlength="1000">${esc(v||'')}</textarea>`;
  else if(q.type==='sliders')h+=`<p class="legend">${q.legend}</p>`+q.rows.map(([id,l,r])=>{const v=cur[id],set=typeof v==='number';return`<div class="srow${set?'':' unset'}" id="q_${id}"><div class="sl"><b>${l}</b><b>${r}</b></div><div class="rng"><input type="range" min="0" max="100" step="1" value="${set?Math.round(50-50*v):50}" data-s="${id}" aria-label="${l} bis ${r}"></div><div class="st">${set?'':'Bitte einstellen'}</div></div>`}).join('');
- else if(q.type==='matrix')h+=`<p class="legend">${q.legend}</p>`+q.rows.map(([id,l,ex])=>`<div class="mrow" id="q_${id}"><b>${q.pre?'– '+l:l}${ex?` <small>(${ex})</small>`:''}</b><div class="seg" style="--n:${q.cols.length}">${q.cols.map(([val,cl])=>`<button data-q="${id}" data-v="${val}" aria-pressed="${pressed(cur[id],val)}">${cl}</button>`).join('')}</div></div>`).join('');
+ else if(q.type==='matrix')h+=`<p class="legend">${q.legend}</p>`+q.rows.map(([id,l,ex])=>`<div class="mrow" id="q_${id}" role="group" aria-labelledby="t_${id}"><b id="t_${id}">${q.pre?'– '+l:l}${ex?` <small>(${ex})</small>`:''}</b><div class="seg" style="--n:${q.cols.length}">${q.cols.map(([val,cl])=>`<button data-q="${id}" data-v="${val}" aria-pressed="${pressed(cur[id],val)}">${cl}</button>`).join('')}</div></div>`).join('');
  return h+'</div>'}
 
 function missing(st){const out=[];if(st.k==='consent'&&!cur.consent)out.push('consent');if(st.k==='listen'&&!cur.listen_end&&!cur.listen_skip)out.push('listen');
@@ -282,7 +284,8 @@ function renderHeader(){const ss=steps(),st=ss[step],pn=pointName();
 let mess=null;
 const lvlText=()=>elapsed()<13?'Die Pegelmessung läuft. Bitte hören Sie zuerst kurz nur zu, ohne zu tippen.':'Die Pegelmessung läuft weiter. Jetzt können Sie gern aufschreiben, was Sie hören.';
 function endLevel(){if(!mess)return;const x=mess;mess=null;if(x.m)Object.assign(x.rec,x.m.stopp());else x.rec.lvl_status='ohne'}
-async function startListen(mitMikro){if(cur.listen_start||mess)return;const rec=cur;
+function resetListen(){for(const k of Object.keys(cur))if(/^(lvl_|listen_(start|end|sec|t0|skip)$)/.test(k))delete cur[k]}
+async function startListen(mitMikro){if(cur.listen_start||mess)return;const rec=cur;delete cur.listen_skip;
  if(mitMikro){const x=mess={rec,m:null,warten:true};render();
   try{const m=await Pegel.starte(CONFIG);if(mess!==x){m.stopp();return}x.m=m;x.warten=false}
   catch(e){if(mess!==x)return;mess=null;rec.lvl_status=e.status||'nicht_verfuegbar';toast('Es geht ohne Pegelmessung weiter.')}}
@@ -303,19 +306,19 @@ function renderStep(){const st=steps()[step];let h='';
   <p class="lead big">Wir untersuchen, wie Menschen die Geräusche an diesem Ort erleben${POINT?` (${esc(POINT.name)})`:''}. Die Befragung dauert etwa 5 bis 7 Minuten und findet direkt hier vor Ort statt.</p>
   <ul class="info"><li>Die Teilnahme ist freiwillig. Alle Fragen sind optional: Sie können jede Frage unbeantwortet lassen und jederzeit abbrechen.</li>
   <li>Wir fragen zuerst nach Ihrem Befinden, weil die Stimmung beeinflusst, wie man Geräusche wahrnimmt.</li>
-  <li>Wir erfassen weder Ihren Namen noch Kontaktdaten oder Ihren Standort per GPS. Gespeichert werden nur Ihre Antworten mit Datum und Uhrzeit; ausgewertet werden sie nur für diese Studie.</li>
+  <li>Wir erfassen weder Ihren Namen noch Kontaktdaten oder Ihren Standort per GPS. Gespeichert werden nur Ihre Antworten mit Datum und Uhrzeit und wie oft auf diesem Gerät schon teilgenommen wurde; ausgewertet werden sie nur für diese Studie.</li>
   ${LEVEL?'<li>Während des Hinhörens misst Ihr Smartphone mit dem Mikrofon, wie laut es hier ist, wenn Sie das erlauben. Es wird kein Ton gespeichert oder übertragen, nur Pegelwerte in Dezibel und der Gerätetyp (iPhone oder Android).</li>':''}
   <li>Am Messpunkt kann eine Tonaufnahme der Umgebung laufen. Sie dient der akustischen Messung und wird Ihren Antworten über die Uhrzeit zugeordnet.</li></ul>
   <p class="stat">Verantwortlich: ${esc(CONFIG.contact)}${CONFIG.privacyUrl&&/^https:\/\//.test(CONFIG.privacyUrl)?` · <a href="${esc(CONFIG.privacyUrl)}" target="_blank" rel="noopener">Datenschutzhinweise</a>`:''}</p>
   <label class="chk"><input type="checkbox" id="consent"${cur.consent?' checked':''}><span>Ich bin mindestens 18 Jahre alt, habe die Informationen gelesen und bin einverstanden, dass meine Antworten, auch die zu meinem Befinden${LEVEL?', und die Pegelwerte':''} für diese Studie gespeichert und ausgewertet werden.</span></label></section>`}
  else if(st.k==='listen'){const min=lmin(),done=!!cur.listen_end,run=!!cur.listen_start&&!done,wait=!!mess?.warten;
-  h=`<section><p class="lead big">Bitte nehmen Sie Kopfhörer ab und hören Sie mindestens ${fmtDur(min)} lang bewusst auf die Geräusche um Sie herum. Bleiben Sie dabei stehen. Wenn Sie möchten, beschreiben Sie nebenbei, was Sie hören. Tippen Sie auf „Fertig“, wenn Sie so weit sind.</p>
-  ${LEVEL&&!done?`<p class="note" id="lvlNote" role="status">${wait?'Bitte erlauben Sie jetzt den Zugriff auf das Mikrofon.':run?(mess?.m?lvlText():'Hinhören ohne Pegelmessung.'):'Nach „Start“ fragt Ihr Handy nach dem Mikrofon. Es misst nur den Schallpegel und speichert keinen Ton. Halten Sie das Handy frei und verdecken Sie das Mikrofon unten nicht.'}</p>`:''}
-  <div class="listen"><button class="ring" id="ring" style="--p:${done||cur.listen_skip?1:0}"><span><span>${done?'✓':run?clock(elapsed()):wait?'…':'Start'}<small>${done?clock(cur.listen_sec||0)+' gehört':wait?'Mikrofon':run?'läuft':'mind. '+fmtDur(min)}</small></span></span></button>
-  ${done?'':`<div class="lrow"><button class="btn pri" id="lstop"${run?'':' hidden'} disabled>Fertig</button>${LEVEL&&!run?'<button class="link" id="noMic">Ohne Mikrofon hinhören</button>':''}<button class="link" id="skip">Überspringen</button></div>`}</div>
+  h=`<section><p class="lead big">Bitte nehmen Sie Kopfhörer ab und hören Sie mindestens ${fmtDur(min)} lang bewusst auf die Geräusche um Sie herum. Bleiben Sie dabei stehen. Hören Sie zuerst nur zu. Danach können Sie aufschreiben, was Sie hören, während die Zeit weiterläuft. Tippen Sie auf „Fertig“, wenn Sie so weit sind.</p>
+  ${LEVEL&&!done?`<p class="note" id="lvlNote" role="status">${wait?'Bitte erlauben Sie jetzt den Zugriff auf das Mikrofon.':run?(mess?.m?lvlText():'Sie hören ohne Pegelmessung zu.'):'Nach „Start“ fragt Ihr Handy nach dem Mikrofon. Es misst nur den Schallpegel und speichert keinen Ton. Halten Sie das Handy frei und verdecken Sie das Mikrofon unten nicht.'}</p>`:''}
+  <div class="listen"><button class="ring" id="ring" style="--p:${done?1:0}"><span><span>${done?'✓':run?clock(elapsed()):wait?'…':'Start'}<small>${done?clock(cur.listen_sec||0)+' gehört':wait?'Mikrofon':run?'läuft':'mind. '+fmtDur(min)}</small></span></span></button>
+  ${done?'<button class="link" id="again">Noch einmal hinhören</button>':`<div class="lrow"><button class="btn pri" id="lstop"${run?'':' hidden'} disabled>Fertig</button>${LEVEL&&!run?'<button class="link" id="noMic">Ohne Mikrofon hinhören</button>':''}<button class="link" id="skip">Überspringen</button></div>`}</div>
   <label class="f">Hörbeschreibung (freiwillig)<textarea id="f_listen_desc" data-t="listen_desc" maxlength="3000" placeholder="Beschreiben Sie gern mit eigenen Worten Ihr Hörerlebnis und was es mit Ihnen macht. Je mehr Adjektive, desto besser!">${esc(cur.listen_desc||'')}</textarea></label></section>`}
  else if(st.k==='end'){
-  h=`<section><div class="done">✓</div><p class="lead big">Vielen Dank für Ihre Teilnahme!</p><p class="stat" id="sendState" role="status"></p>
+  h=`<section><div class="done">✓</div><p class="lead big">${cur.status==='partial'?'Sie haben die Befragung vorzeitig beendet. Ihre bisherigen Antworten helfen uns trotzdem.':'Ihre Antworten helfen uns, die Geräusche an diesem Ort besser zu verstehen.'}</p><p class="stat" id="sendState" role="status"></p>
   <div class="btns"><button class="btn pri" id="resend" hidden>Erneut senden</button></div>
   <p class="stat" style="margin-top:28px">Sie können das Fenster jetzt schließen. <button class="link" id="restart">Neue Befragung auf diesem Gerät starten</button></p></section>`}
  else h=`<section>${st.lead?`<p class="lead">${st.lead}</p>`:''}${st.qs.map(qHTML).join('')}</section>`;
@@ -336,12 +339,13 @@ const saveDraft=()=>ls.set(K.draft,{cur,step});
 
 async function next(){const ss=steps(),st=ss[step];if(st.k==='listen'&&cur.listen_start&&!cur.listen_end&&!stopListen())return;const miss=missing(st);
  if(st.k==='consent'){if(!cur.consent)return;cur.t_start=isoLocal()}
+ else if(st.k==='listen'&&miss.length){if(await ask('Sie haben noch nicht hingehört. Die nächsten Fragen beziehen sich auf die Geräusche hier.',[['Jetzt hinhören','fix','pri'],['Ohne Hinhören weiter','skip']])==='fix')return;endLevel();resetListen();cur.listen_skip=true;cur.lvl_status='uebersprungen'}
  else if(miss.length){const a=await ask(`${miss.length===1?'Eine Frage ist':miss.length+' Fragen sind'} auf dieser Seite noch offen. Alle Fragen sind freiwillig.`,[['Ergänzen','fix','pri'],['Ohne Antwort weiter','skip']]);
   if(a==='fix'){document.querySelectorAll('.miss').forEach(e=>e.classList.remove('miss'));for(const id of miss)$('q_'+id)?.classList.add('miss');$('q_'+miss[0])?.scrollIntoView({behavior:'smooth',block:'center'});return}
   cur.skipped=[...new Set([...(cur.skipped||[]),...miss])]}
  if(st.k==='person')finish('complete');
  step++;saveDraft();render();scrollTo(0,0)}
-function finish(status){endLevel();cur.status=status;cur.t_end=isoLocal();if(!POINT&&cur.point==='andere')cur.point_name=cur.point_other||'';else cur.point_name=pointName();delete cur.listen_t0;derive(cur);submit(JSON.parse(JSON.stringify(cur)))}
+function finish(status){endLevel();cur.status=status;cur.t_end=isoLocal();if(!POINT&&cur.point==='andere')cur.point_name=cur.point_other||'';else cur.point_name=pointName();delete cur.listen_t0;if(cur.skipped)cur.skipped=cur.skipped.filter(k=>cur[k]==null);derive(cur);submit(JSON.parse(JSON.stringify(cur)))}
 
 /* ================================================================
    Ereignisse
@@ -349,15 +353,17 @@ function finish(status){endLevel();cur.status=status;cur.t_end=isoLocal();if(!PO
 $('hdrBtn').onclick=async()=>{const a=await ask(cur.consent?'Befragung abbrechen? Was soll mit Ihren bisherigen Antworten geschehen?':'Befragung abbrechen?',cur.consent?[['Bisherige Antworten absenden','keep','pri'],['Verwerfen','drop'],['Weiter ausfüllen','no']]:[['Abbrechen','drop','pri'],['Weiter ausfüllen','no']]);
  if(a==='no')return;if(a==='keep'){finish('partial');step=steps().length-1;saveDraft();render();return}ls.del(K.draft);newSurvey();render();scrollTo(0,0)};
 $('next').onclick=next;
-$('back').onclick=()=>{if(step>0){step--;saveDraft();render();scrollTo(0,0)}};
+$('back').onclick=()=>{if(step>0){const lauf=steps()[step].k==='listen'&&!cur.listen_end;if(lauf){endLevel();resetListen()}step--;saveDraft();render();scrollTo(0,0)}};
 app.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
  if(b.dataset.q){const q=b.dataset.q,y=scrollY;if(b.dataset.m!=null){const s=new Set(cur[q]||[]),m=b.dataset.m;s.has(m)?s.delete(m):s.add(m);cur[q]=[...s]}else{const v=b.dataset.v;cur[q]=/^-?\d+$/.test(v)?+v:v}
-  if(q==='burden'&&!(cur.burden>0))delete cur.burden_areas;if(q==='point'&&cur.point!=='andere')delete cur.point_other;saveDraft();render();scrollTo(0,y);return}
+  if(q==='burden'&&!(cur.burden>0))delete cur.burden_areas;if(q==='point'&&cur.point!=='andere')delete cur.point_other;saveDraft();render();scrollTo(0,y);
+  [...app.querySelectorAll('button[data-q]')].find(x=>x.dataset.q===q&&x.dataset.v===b.dataset.v&&x.dataset.m===b.dataset.m)?.focus({preventScroll:true});return}
  const id=b.id;
  if(id==='ring'&&!cur.listen_end){if(!cur.listen_start)startListen(LEVEL);else stopListen()}
  else if(id==='noMic'){if(mess){const x=mess;mess=null;x.rec.lvl_status='ohne'}startListen(false)}
  else if(id==='lstop')stopListen();
- else if(id==='skip'){cur.listen_skip=true;if(cur.listen_start&&!cur.listen_end){cur.listen_end=isoLocal();cur.listen_sec=Math.round(elapsed())}saveDraft();next()}
+ else if(id==='again'){resetListen();saveDraft();render()}
+ else if(id==='skip'){endLevel();resetListen();cur.listen_skip=true;cur.lvl_status='uebersprungen';saveDraft();next()}
  else if(id==='resend')flush();
  else if(id==='restart'){ls.del(K.draft);newSurvey();render();scrollTo(0,0)}});
 function setSlider(el){const id=el.dataset.s;cur[id]=+((50-(+el.value))/50).toFixed(2);const row=el.closest('.srow');if(row){row.classList.remove('unset','miss');row.querySelector('.st').textContent=''}saveDraft()}
@@ -368,7 +374,7 @@ app.addEventListener('change',e=>{const t=e.target;if(t.id==='consent'){cur.cons
 /* Start: unterbrochene Befragung fortsetzen (z. B. nach Neuladen), sonst neu beginnen */
 const d=ls.get(K.draft,null);
 const fresh=d&&d.cur&&d.cur.app===APP&&!d.cur.status&&(!POINT||d.cur.point===POINT.id)&&Date.now()-Date.parse(d.cur.t_open)<3*3600e3;
-if(fresh){cur=d.cur;step=Math.min(d.step|0,steps().length-1)}else{ls.del(K.draft);newSurvey()}
+if(fresh){cur=d.cur;step=Math.min(d.step|0,steps().length-1);if(cur.listen_start&&!cur.listen_end)resetListen()}else{ls.del(K.draft);newSurvey()}
 render();flush();
 }
 </script>
